@@ -1,6 +1,20 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Antigravity Claude Code Proxy" width="100%">
+  <img src="docs/assets/brand/banner.png" alt="Antigravity Claude Code Proxy" width="100%">
 </p>
+
+<!-- vet-brand-kit:start -->
+<p align="center">
+  <img src="docs/assets/brand/logo.svg" alt="Antigravity Claude Proxy logo" width="60" height="60">
+</p>
+
+<p align="center">
+  <a href="https://muhib-karim.github.io/Antigravity-Claude-Code-Proxy/"><img src="docs/assets/brand/btn-site.svg" alt="Live Docs Site"></a>
+  <a href="#quick-start"><img src="docs/assets/brand/btn-quickstart.svg" alt="Quickstart"></a>
+  <a href="#architecture"><img src="docs/assets/brand/btn-architecture.svg" alt="Architecture"></a>
+  <a href="SECURITY.md"><img src="docs/assets/brand/btn-security.svg" alt="Security"></a>
+</p>
+<!-- vet-brand-kit:end -->
+
 
 <p align="center"><strong>Run Claude Code on Gemini, Claude and Perplexity models through one local, Anthropic-compatible endpoint.</strong></p>
 
@@ -28,6 +42,13 @@
 Based on [antigravity-claude-proxy](https://github.com/badrisnarayanan/antigravity-claude-proxy) by Badri Narayanan S (MIT License).
 
 ---
+
+
+<!-- vet-poster:start -->
+<p align="center">
+  <img src="docs/assets/brand/poster.png" alt="Antigravity Claude Proxy architecture overview" width="100%">
+</p>
+<!-- vet-poster:end -->
 
 ## What it is
 

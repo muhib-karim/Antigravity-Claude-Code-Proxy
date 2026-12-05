@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Antigravity Claude Proxy logo">
+
+        <rect x="0" y="0" width="256" height="256" rx="12" fill="#15181C"/>
+        <rect x="44" y="48" width="74" height="74" rx="8" fill="#0F766E"/>
+        <rect x="138" y="48" width="74" height="74" rx="8" fill="#B45309"/>
+        <rect x="44" y="138" width="74" height="70" rx="8" fill="#F6F4EE" fill-opacity="0.22"/>
+        <rect x="138" y="138" width="74" height="70" rx="8" fill="#0F766E" fill-opacity="0.55"/>
+</svg>
