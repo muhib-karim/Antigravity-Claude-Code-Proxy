@@ -46,3 +46,10 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+
+# Rust native accelerator build artifacts (never commit compiled binaries)
+rust/*/target/
+*.node
+*.so
+*.dylib
+*.dll

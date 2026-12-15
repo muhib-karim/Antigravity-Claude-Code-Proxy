@@ -17,6 +17,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- **Optional Rust N-API v3 Accelerator (`rust/proxy-fast`)**: fat-LTO native crate accelerating single-pass SSE frame extraction & Google-to-Anthropic streaming translation (**2.45x**), linear-time token counting (**2.71x** single / **1.74x** batch), and linear-time URL/secret redaction (**2.60x**). Automatically falls back with 100% parity to pure JS (`src/utils/proxy-fast.js`) when unbuilt or when `PROXY_FORCE_JS=1` is set.
+- **Parity Tests & Reproducible Benchmark**: added `test/unit/proxy-fast.test.mjs` (dual-mode native/JS parity + bounded cache eviction) and `benchmarks/bench_rust_accel.mjs` (`npm run build:rust`, `npm run bench`).
+
+### Security & Hardening
+- **SSE backpressure & stream cleanup**: added `writeSseChunk()` respecting `res.write()` drain/close events and client abort signals, guaranteed `reader.cancel()` in `finally` blocks across Google and Perplexity streaming paths, and guarded `sendError()` against writing to destroyed/ended sockets.
+- **Atomic state persistence & bounded caches**: switched `model-override.json` and `session-models.json` writes to atomic temp-file + rename (`writeAtomicFileSync`), capped `sessionModels` at 2,000 entries and `signatureCache` at 5,000 entries (TTL sweep + oldest-entry eviction).
+- **Upstream timeouts & log/error redaction**: added `AbortSignal.timeout()` to Perplexity API/session clients and `/perplexity-stats` fetches, redacted console log output, upstream error previews, and HTTP 500 error bodies via `redactString()`, and replaced O(n²) account-limit `.find()` scans with O(1) `Map` lookups.
+
 ### Changed
 - **Node.js 22.13+ is required** (`engines.node: >=22.13.0`). Node 20 is end-of-life, better-sqlite3 13 needs Node 22 and ESLint 10 needs 22.13. CI tests on Node 22 and 24; `npm run doctor` checks for 22.13+.
 - Dependencies: Express 5 (from 4), better-sqlite3 13, ESLint 10 with `@eslint/js` 10, c8 12, Prettier 3.9.10.

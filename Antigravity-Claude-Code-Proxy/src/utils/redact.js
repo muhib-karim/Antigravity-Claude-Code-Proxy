@@ -6,6 +6,8 @@
  * none of them may reach stdout, the log file or an HTTP error body.
  */
 
+import { loadNative } from './proxy-fast.js';
+
 export const REDACTED = '[REDACTED]';
 
 /** Object keys whose values are always secret (case-insensitive). */
@@ -38,8 +40,18 @@ function maskAuthority(_match, scheme, authority) {
  * @param {string} text
  * @returns {string}
  */
-export function redactUrlCredentials(text) {
+export function redactUrlCredentialsJs(text) {
     return text.replace(URL_AUTHORITY, maskAuthority);
+}
+
+/**
+ * @param {string} text
+ * @returns {string}
+ */
+export function redactUrlCredentials(text) {
+    const addon = loadNative();
+    if (addon) return addon.redactUrlCredentials(text);
+    return redactUrlCredentialsJs(text);
 }
 
 /**
@@ -90,12 +102,28 @@ const STRING_PATTERNS = [
  * @param {string} text
  * @returns {string}
  */
-export function redactString(text) {
-    let out = redactUrlCredentials(text);
+/**
+ * Pure-JS reference redactor (100% parity fallback).
+ * @param {string} text
+ * @returns {string}
+ */
+export function redactStringJs(text) {
+    let out = redactUrlCredentialsJs(text);
     for (const [pattern, replacement] of STRING_PATTERNS) {
         out = out.replace(pattern, replacement);
     }
     return out;
+}
+
+/**
+ * Redact secrets that appear inside free text.
+ * @param {string} text
+ * @returns {string}
+ */
+export function redactString(text) {
+    const addon = loadNative();
+    if (addon) return addon.redactString(text);
+    return redactStringJs(text);
 }
 
 /**

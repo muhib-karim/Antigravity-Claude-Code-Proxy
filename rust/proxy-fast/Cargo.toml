@@ -1,0 +1,24 @@
+[package]
+name = "proxy-fast"
+version = "0.1.0"
+edition = "2021"
+description = "Rust N-API v3 accelerator for Antigravity Claude Code Proxy: single-pass SSE parsing & translation, fast token counting, and linear secret redaction"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+napi = { version = "3", default-features = false, features = ["napi8"] }
+napi-derive = "3"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+
+[build-dependencies]
+napi-build = "2"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = "symbols"

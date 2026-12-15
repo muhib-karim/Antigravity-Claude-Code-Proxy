@@ -14,7 +14,7 @@ import { PerplexitySessionClient } from './perplexity-session-client.js';
 import { PerplexitySessionAccountManager } from './perplexity-session-account-manager.js';
 import { getLoginService } from './perplexity-browser-login.js';
 import { forceRefresh } from './token-extractor.js';
-import { REQUEST_BODY_LIMIT, DEFAULT_HOST, RATE_LIMIT_STATUS, MANAGEMENT_RATE_LIMIT, PERPLEXITY_SERVER_URL, joinUrl, resolveModelAlias } from './constants.js';
+import { REQUEST_BODY_LIMIT, REQUEST_TIMEOUT_MS, DEFAULT_HOST, RATE_LIMIT_STATUS, MANAGEMENT_RATE_LIMIT, PERPLEXITY_SERVER_URL, joinUrl, resolveModelAlias } from './constants.js';
 import { rateLimit } from 'express-rate-limit';
 import { mapError, toHttpStatus } from './http/error-mapper.js';
 import { validateMessagesRequest, validateRoutingHeaders } from './http/validation.js';
@@ -24,6 +24,7 @@ import { registry, metricsMiddleware, setAccountCollector } from './http/metrics
 import { RequestValidationError, ApiError, BackendUnavailableError, connectionErrorCode } from './errors.js';
 import { parseRetryAfter } from './resilience/backoff.js';
 import { redactString, redactUrl } from './utils/redact.js';
+import { countTokens } from './utils/proxy-fast.js';
 import { AccountManager } from './account-manager.js';
 import { formatDuration } from './utils/helpers.js';
 import fs from 'fs';
@@ -41,11 +42,48 @@ if (!fs.existsSync(LOG_DIR)) {
     fs.mkdirSync(LOG_DIR, { recursive: true });
 }
 
+function writeAtomicFileSync(targetPath, content) {
+    const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
+    try {
+        fs.writeFileSync(tmpPath, content, 'utf-8');
+        fs.renameSync(tmpPath, targetPath);
+    } catch (err) {
+        try { fs.unlinkSync(tmpPath); } catch { /* ignore cleanup failure */ }
+        throw err;
+    }
+}
+
+/**
+ * Write an SSE chunk respecting Node stream backpressure and client disconnect.
+ * Returns false if the client socket is already closed/ended.
+ */
+async function writeSseChunk(res, chunk, signal) {
+    if (res.writableEnded || res.destroyed || signal?.aborted) return false;
+    const ok = res.write(chunk);
+    if (res.flush) res.flush();
+    if (!ok) {
+        await new Promise(resolve => {
+            const done = () => {
+                res.off('drain', done);
+                res.off('close', done);
+                signal?.removeEventListener('abort', done);
+                resolve();
+            };
+            res.once('drain', done);
+            res.once('close', done);
+            signal?.addEventListener('abort', done, { once: true });
+        });
+        if (res.writableEnded || res.destroyed || signal?.aborted) return false;
+    }
+    return true;
+}
+
 function logToFile(message) {
     const timestamp = new Date().toISOString();
-    const logLine = `[${timestamp}] ${redactString(String(message))}\n`;
+    const safe = redactString(String(message));
+    const logLine = `[${timestamp}] ${safe}\n`;
     fs.appendFileSync(LOG_FILE, logLine);
-    console.log(message); // Also log to console
+    console.log(safe); // Also log redacted text to console
 }
 
 function logRequest(type, model, source = 'unknown', durationMs = null) {
@@ -171,7 +209,7 @@ function loadPersistedModelOverride() {
 // Save model override to file
 function persistModelOverride(model) {
     try {
-        fs.writeFileSync(MODEL_OVERRIDE_FILE, JSON.stringify({ model, timestamp: new Date().toISOString() }), 'utf-8');
+        writeAtomicFileSync(MODEL_OVERRIDE_FILE, JSON.stringify({ model, timestamp: new Date().toISOString() }));
         console.log(`[ModelSwitch] Persisted model: ${model}`);
     } catch (err) {
         console.log(`[ModelSwitch] Could not persist model: ${err.message}`);
@@ -295,6 +333,7 @@ function clearModelOverride() {
 // Sessions persist to disk and survive proxy restarts
 
 const SESSION_MODELS_FILE = join(STATE_DIR, 'session-models.json');
+const MAX_SESSION_MODELS = 2000;
 const sessionModels = new Map(); // sessionId -> { model, lastUsed, name }
 
 // Load persisted sessions on startup
@@ -319,7 +358,7 @@ function persistSessionModels() {
             sessions: Object.fromEntries(sessionModels),
             lastSaved: new Date().toISOString()
         };
-        fs.writeFileSync(SESSION_MODELS_FILE, JSON.stringify(data, null, 2), 'utf-8');
+        writeAtomicFileSync(SESSION_MODELS_FILE, JSON.stringify(data, null, 2));
     } catch (err) {
         console.log(`[SessionStore] Could not persist sessions: ${err.message}`);
     }
@@ -348,6 +387,10 @@ function setSessionModel(sessionId, model, name = null) {
     }
 
     const resolved = resolveModelAlias(model);
+    if (sessionModels.size >= MAX_SESSION_MODELS && !sessionModels.has(sessionId)) {
+        const oldest = sessionModels.keys().next().value;
+        if (oldest !== undefined) sessionModels.delete(oldest);
+    }
     sessionModels.set(sessionId, {
         model: resolved,
         name: name || sessionId.slice(0, 8),
@@ -613,7 +656,7 @@ app.get('/perplexity-sessions', async (req, res) => {
         const accounts = perplexitySessionManager.getAccounts();
         res.json({ accounts, count: accounts.length });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: redactString(error.message) });
     }
 });
 
@@ -629,7 +672,7 @@ app.post('/perplexity-sessions', async (req, res) => {
         await perplexitySessionManager.addAccount(email, sessionToken);
         res.json({ success: true, message: `Account ${email} added successfully` });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: redactString(error.message) });
     }
 });
 
@@ -643,7 +686,7 @@ app.delete('/perplexity-sessions/:email', async (req, res) => {
             res.status(404).json({ error: 'Account not found' });
         }
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: redactString(error.message) });
     }
 });
 
@@ -662,7 +705,7 @@ app.patch('/perplexity-sessions/:email', async (req, res) => {
             res.status(404).json({ error: 'Account not found' });
         }
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: redactString(error.message) });
     }
 });
 
@@ -677,7 +720,7 @@ app.delete('/google-accounts/:email', async (req, res) => {
             res.status(404).json({ error: 'Account not found' });
         }
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: redactString(error.message) });
     }
 });
 
@@ -750,7 +793,7 @@ app.get('/oauth/start', async (req, res) => {
 
     } catch (error) {
         console.error('[OAuth] Start error:', error.message);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: redactString(error.message) });
     }
 });
 
@@ -803,7 +846,7 @@ app.post('/perplexity-login', async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: redactString(error.message) });
     }
 });
 
@@ -828,7 +871,7 @@ app.get('/model-usage', (req, res) => {
 // Perplexity stats from Python server
 app.get('/perplexity-stats', async (req, res) => {
     try {
-        const pythonStats = await fetch(joinUrl(PERPLEXITY_SERVER_URL, '/stats'));
+        const pythonStats = await fetch(joinUrl(PERPLEXITY_SERVER_URL, '/stats'), { signal: AbortSignal.timeout(5000) });
         if (pythonStats.ok) {
             const stats = await pythonStats.json();
             res.json(stats);
@@ -850,8 +893,10 @@ function sendError(res, error, override = {}) {
     const mapped = { ...mapError(error, { rateLimitStatus: RATE_LIMIT_STATUS }), ...override };
     const payload = { type: 'error', error: { type: mapped.type, message: mapped.message } };
     if (res.headersSent) {
-        res.write(`event: error\ndata: ${JSON.stringify(payload)}\n\n`);
-        res.end();
+        if (!res.writableEnded && !res.destroyed) {
+            res.write(`event: error\ndata: ${JSON.stringify(payload)}\n\n`);
+            res.end();
+        }
         return;
     }
     if (mapped.retryAfterSeconds) res.setHeader('retry-after', String(mapped.retryAfterSeconds));
@@ -918,7 +963,7 @@ app.get('/health', async (req, res) => {
     } catch (error) {
         res.status(503).json({
             status: 'error',
-            error: error.message,
+            error: redactString(error.message),
             timestamp: new Date().toISOString()
         });
     }
@@ -1016,12 +1061,13 @@ app.get('/account-limits', async (req, res) => {
             lines.push(accHeader);
             lines.push('─'.repeat(accColWidth + statusColWidth + lastUsedColWidth + resetColWidth));
 
+            const limitsByEmail = new Map(accountLimits.map(a => [a.email, a]));
             for (const acc of status.accounts) {
                 const shortEmail = acc.email.split('@')[0].slice(0, 22);
                 const lastUsed = acc.lastUsed ? new Date(acc.lastUsed).toLocaleString() : 'never';
 
                 // Get status and error from accountLimits
-                const accLimit = accountLimits.find(a => a.email === acc.email);
+                const accLimit = limitsByEmail.get(acc.email);
                 let accStatus;
                 if (acc.isInvalid) {
                     accStatus = 'invalid';
@@ -1103,8 +1149,10 @@ app.get('/account-limits', async (req, res) => {
             totalAccounts: allAccounts.length,
             perplexityAccounts: perplexityAccounts,
             models: sortedModels,
-            accounts: accountLimits.map(acc => {
-                const originalAcc = allAccounts.find(a => a.email === acc.email);
+            accounts: (() => {
+                const accountsByEmail = new Map(allAccounts.map(a => [a.email, a]));
+                return accountLimits.map(acc => {
+                const originalAcc = accountsByEmail.get(acc.email);
                 return {
                     email: acc.email,
                     status: acc.status,
@@ -1112,14 +1160,15 @@ app.get('/account-limits', async (req, res) => {
                     lastUsed: originalAcc?.lastUsed || null,
                     limits: acc.models
                 };
-            })
+                });
+            })()
         };
 
         res.json(responsePayload);
     } catch (error) {
         res.status(500).json({
             status: 'error',
-            error: error.message
+            error: redactString(error.message)
         });
     }
 });
@@ -1143,7 +1192,7 @@ app.post('/refresh-token', async (req, res) => {
     } catch (error) {
         res.status(500).json({
             status: 'error',
-            error: error.message
+            error: redactString(error.message)
         });
     }
 });
@@ -1282,7 +1331,10 @@ app.post('/v1/messages', async (req, res) => {
 
         // ================= NATURAL LANGUAGE MODEL SWITCHING =================
         // Detect phrases like "switch to grok", "use pro model", "change model to flash"
-        const lastUserMsg = messages.filter(m => m.role === 'user').pop();
+        let lastUserMsg = null;
+        for (let i = messages.length - 1; i >= 0; i--) {
+            if (messages[i].role === 'user') { lastUserMsg = messages[i]; break; }
+        }
         if (lastUserMsg) {
             const msgText = typeof lastUserMsg.content === 'string'
                 ? lastUserMsg.content.toLowerCase()
@@ -1467,7 +1519,8 @@ app.post('/v1/messages', async (req, res) => {
                 const pythonResponse = await fetch(pythonServerUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(openaiPayload)
+                    body: JSON.stringify(openaiPayload),
+                    signal: AbortSignal.any([AbortSignal.timeout(REQUEST_TIMEOUT_MS), clientGone.signal])
                 });
 
                 if (!pythonResponse.ok) {
@@ -1505,52 +1558,54 @@ app.post('/v1/messages', async (req, res) => {
                             usage: { input_tokens: 0, output_tokens: 0 }
                         }
                     };
-                    res.write(`event: message_start\ndata: ${JSON.stringify(startEvent)}\n\n`);
+                    await writeSseChunk(res, `event: message_start\ndata: ${JSON.stringify(startEvent)}\n\n`, clientGone.signal);
 
                     // Send content_block_start
-                    res.write(`event: content_block_start\ndata: ${JSON.stringify({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } })}\n\n`);
+                    await writeSseChunk(res, `event: content_block_start\ndata: ${JSON.stringify({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } })}\n\n`, clientGone.signal);
 
-                    // Process SSE stream from Python server
+                    // Process SSE stream from Python server with guaranteed reader cleanup
                     const reader = pythonResponse.body.getReader();
                     const decoder = new TextDecoder();
                     let buffer = '';
 
-                    while (true) {
-                        const { done, value } = await reader.read();
-                        if (done) break;
+                    try {
+                        while (!clientGone.signal.aborted) {
+                            const { done, value } = await reader.read();
 
-                        buffer += decoder.decode(value, { stream: true });
-                        const lines = buffer.split('\n');
-                        buffer = lines.pop() || '';
+                            buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+                            const lines = buffer.split('\n');
+                            buffer = done ? '' : lines.pop() || '';
 
-                        for (const line of lines) {
-                            if (line.startsWith('data: ')) {
-                                const data = line.slice(6);
-                                if (data === '[DONE]') continue;
-                                try {
-                                    const chunk = JSON.parse(data);
-                                    const delta = chunk.choices?.[0]?.delta?.content || '';
-                                    if (delta) {
-                                        fullText += delta;
-                                        const textDelta = { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: delta } };
-                                        res.write(`event: content_block_delta\ndata: ${JSON.stringify(textDelta)}\n\n`);
-                                    }
-                                } catch { /* ignore parse errors */ }
+                            for (const line of lines) {
+                                if (line.startsWith('data:')) {
+                                    const data = line.slice(5).trim();
+                                    if (!data || data === '[DONE]') continue;
+                                    try {
+                                        const chunk = JSON.parse(data);
+                                        const delta = chunk.choices?.[0]?.delta?.content || '';
+                                        if (delta) {
+                                            fullText += delta;
+                                            const textDelta = { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: delta } };
+                                            if (!(await writeSseChunk(res, `event: content_block_delta\ndata: ${JSON.stringify(textDelta)}\n\n`, clientGone.signal))) {
+                                                break;
+                                            }
+                                        }
+                                    } catch { /* ignore parse errors */ }
+                                }
                             }
+                            if (done) break;
                         }
+                    } finally {
+                        await reader.cancel().catch(() => {});
                     }
 
-                    // Send content_block_stop
-                    res.write(`event: content_block_stop\ndata: ${JSON.stringify({ type: 'content_block_stop', index: 0 })}\n\n`);
-
-                    // Send message_delta with stop_reason
-                    res.write(`event: message_delta\ndata: ${JSON.stringify({ type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: fullText.length } })}\n\n`);
-
-                    // Send message_stop
-                    res.write(`event: message_stop\ndata: ${JSON.stringify({ type: 'message_stop' })}\n\n`);
+                    // Send content_block_stop, message_delta (estimated output tokens), message_stop
+                    await writeSseChunk(res, `event: content_block_stop\ndata: ${JSON.stringify({ type: 'content_block_stop', index: 0 })}\n\n`, clientGone.signal);
+                    await writeSseChunk(res, `event: message_delta\ndata: ${JSON.stringify({ type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: countTokens(fullText) } })}\n\n`, clientGone.signal);
+                    await writeSseChunk(res, `event: message_stop\ndata: ${JSON.stringify({ type: 'message_stop' })}\n\n`, clientGone.signal);
 
                     trackModelUsage('perplexity', request.model);
-                    res.end();
+                    if (!res.writableEnded) res.end();
                 } else {
                     // Non-streaming response
                     const openaiResult = await pythonResponse.json();
@@ -1602,20 +1657,27 @@ app.post('/v1/messages', async (req, res) => {
             try {
                 for (let item = first; !item.done; item = await events.next()) {
                     const event = item.value;
-                    res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
-                    // Flush after each event for real-time streaming
-                    if (res.flush) res.flush();
+                    const written = await writeSseChunk(
+                        res,
+                        `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`,
+                        clientGone.signal
+                    );
+                    if (!written) break;
                 }
                 // Track usage for streaming
                 trackModelUsage('google', request.model);
                 const elapsed = Date.now() - requestStartTime;
                 console.log(`[API] Stream completed for ${request.model} in ${elapsed}ms`);
-                res.end();
+                if (!res.writableEnded) res.end();
 
             } catch (streamError) {
                 // Mid-stream failure: the status is already 200, so report it as an SSE error event
                 console.error('[API] Stream error:', streamError);
                 sendError(res, streamError);
+            } finally {
+                if (clientGone.signal.aborted) {
+                    await events.return?.().catch(() => {});
+                }
             }
 
         } else {

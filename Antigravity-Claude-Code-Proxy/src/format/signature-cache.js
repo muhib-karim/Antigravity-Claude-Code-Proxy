@@ -1,14 +1,17 @@
 // @ts-check
 /**
  * Signature Cache
- * In-memory cache for Gemini thoughtSignatures
+ * Bounded in-memory cache for Gemini thoughtSignatures
  *
  * Gemini models require thoughtSignature on tool calls, but Claude Code
  * strips non-standard fields. This cache stores signatures by tool_use_id
- * so they can be restored in subsequent requests.
+ * so they can be restored in subsequent requests, with a hard entry cap
+ * and lazy TTL pruning to prevent unbounded memory growth.
  */
 
 import { GEMINI_SIGNATURE_CACHE_TTL_MS } from '../constants.js';
+
+export const MAX_SIGNATURE_CACHE_ENTRIES = 5000;
 
 const signatureCache = new Map();
 
@@ -19,6 +22,16 @@ const signatureCache = new Map();
  */
 export function cacheSignature(toolUseId, signature) {
     if (!toolUseId || !signature) return;
+    if (signatureCache.size >= MAX_SIGNATURE_CACHE_ENTRIES && !signatureCache.has(toolUseId)) {
+        cleanupCache();
+        // If still at capacity after TTL sweep, evict oldest entries (Map preserves insertion order)
+        while (signatureCache.size >= MAX_SIGNATURE_CACHE_ENTRIES) {
+            const oldestKey = signatureCache.keys().next().value;
+            if (oldestKey === undefined) break;
+            signatureCache.delete(oldestKey);
+        }
+    }
+    signatureCache.delete(toolUseId);
     signatureCache.set(toolUseId, {
         signature,
         timestamp: Date.now()

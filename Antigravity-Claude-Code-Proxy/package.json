@@ -38,7 +38,9 @@
     "test:unit": "node --test --test-concurrency=1 test/unit/*.test.mjs",
     "test:conformance": "node --test --test-concurrency=1 test/conformance/*.test.mjs",
     "test:coverage": "c8 npm test",
-    "test:integration": "node --test --test-concurrency=1 test/integration/*.test.mjs"
+    "test:integration": "node --test --test-concurrency=1 test/integration/*.test.mjs",
+    "build:rust": "cargo build --release --manifest-path ../rust/proxy-fast/Cargo.toml && node -e \"const fs=require('fs'),p=process.platform,e=p==='darwin'?'dylib':p==='win32'?'dll':'so',pre=p==='win32'?'':'lib';fs.copyFileSync('../rust/proxy-fast/target/release/'+pre+'proxy_fast.'+e,'../rust/proxy-fast/proxy_fast.node')\"",
+    "bench": "node benchmarks/bench_rust_accel.mjs"
   },
   "keywords": [
     "claude",

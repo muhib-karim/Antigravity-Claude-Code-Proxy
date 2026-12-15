@@ -18,3 +18,10 @@ accounts.json
 .git
 Dockerfile
 .dockerignore
+
+# Rust native accelerator build artifacts (never commit compiled binaries)
+rust/*/target/
+*.node
+*.so
+*.dylib
+*.dll

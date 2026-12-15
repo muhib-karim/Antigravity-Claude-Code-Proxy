@@ -1,3 +1,5 @@
+import { REQUEST_TIMEOUT_MS } from './constants.js';
+import { countTokens } from './utils/proxy-fast.js';
 /**
  * Perplexity Session Client
  * Uses session token from Perplexity Pro subscription to access the internal API
@@ -177,6 +179,7 @@ export class PerplexitySessionClient {
             method: 'POST',
             headers: headers,
             body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
 
         if (response.status === 403) {
@@ -271,7 +274,7 @@ export class PerplexitySessionClient {
             stop_sequence: null,
             usage: {
                 input_tokens: 0,
-                output_tokens: Math.ceil(answer.length / 4),
+                output_tokens: countTokens(answer),
             },
         };
     }

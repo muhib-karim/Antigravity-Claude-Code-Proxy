@@ -35,6 +35,8 @@ import { isRateLimitError, isAuthError, isUnsupportedClientVersion, ApiError, Ti
 import { parseRetryAfter, retryDelay, isTransientError } from './resilience/backoff.js';
 import { metrics } from './http/metrics.js';
 import { unsupportedVersionHint } from './http/error-mapper.js';
+import { createSseTranslator, extractSseDataFrames } from './utils/proxy-fast.js';
+import { redactString } from './utils/redact.js';
 
 /**
  * Create an AbortController with timeout
@@ -124,6 +126,7 @@ async function backoffIfTransient(error, retriesSoFar, clientSignal) {
     metrics.upstreamRetries.inc({ reason });
     console.log(`[CloudCode] Transient upstream error (${reason}). Retry ${retriesSoFar + 1}/${UPSTREAM_RETRIES} in ${delayMs}ms`);
     await sleep(delayMs);
+    if (clientSignal?.aborted) return false;
     return true;
 }
 
@@ -464,7 +467,7 @@ export async function sendMessage(anthropicRequest, accountManager) {
 
                         if (!response.ok) {
                             const errorText = await response.text();
-                            console.log(`[CloudCode] Error at ${endpoint}: ${response.status} - ${errorText}`);
+                            console.log(`[CloudCode] Error at ${endpoint}: ${response.status} - ${redactString(errorText.slice(0, 500))}`);
                             const error = upstreamError(response, errorText);
                             // Before any status handling: a rejected client version is final for every
                             // endpoint and account, whatever status (401, 429, 5xx...) carried it
@@ -594,21 +597,19 @@ async function parseThinkingSSEResponse(response, originalModel) {
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
-    let buffer = '';
+    let remainder = '';
 
-    while (true) {
+    try {
+      while (true) {
         const { done, value } = await reader.read();
 
         // At the end of the stream, flush the decoder and treat what is left as a complete
         // line: the last event is not always followed by a newline
-        buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = done ? '' : lines.pop() || '';
+        const chunkText = done ? decoder.decode() : decoder.decode(value, { stream: true });
+        const extracted = extractSseDataFrames(chunkText, remainder, done);
+        remainder = extracted.remainder;
 
-        for (const line of lines) {
-            if (!line.startsWith('data:')) continue;
-            const jsonText = line.slice(5).trim();
-            if (!jsonText) continue;
+        for (const jsonText of extracted.frames) {
 
             try {
                 const data = JSON.parse(jsonText);
@@ -648,6 +649,9 @@ async function parseThinkingSSEResponse(response, originalModel) {
         }
 
         if (done) break;
+      }
+    } finally {
+        await reader.cancel().catch(() => {});
     }
 
     flushThinking();
@@ -782,7 +786,7 @@ export async function* sendMessageStream(anthropicRequest, accountManager) {
                     if (!response.ok) {
                         const errorText = await response.text();
                         clearRequestTimeout(timeoutId);
-                        console.log(`[CloudCode] Stream error at ${endpoint}: ${response.status} - ${errorText}`);
+                        console.log(`[CloudCode] Stream error at ${endpoint}: ${response.status} - ${redactString(errorText.slice(0, 500))}`);
                         const error = upstreamError(response, errorText);
                         // Before any status handling: a rejected client version is final (see sendMessage)
                         if (isUnsupportedClientVersion(error)) throw error;
@@ -888,274 +892,37 @@ export async function* sendMessageStream(anthropicRequest, accountManager) {
  */
 async function* streamSSEResponse(response, originalModel) {
     const messageId = `msg_${crypto.randomBytes(16).toString('hex')}`;
-    let hasEmittedStart = false;
-    let blockIndex = 0;
-    let currentBlockType = null;
-    let currentThinkingSignature = '';
-    let inputTokens = 0;
-    let outputTokens = 0;
-    let cacheReadTokens = 0;
-    let stopReason = 'end_turn';
+    const translator = createSseTranslator(messageId, originalModel, MIN_SIGNATURE_LENGTH);
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
-    let buffer = '';
 
-    while (true) {
-        const { done, value } = await reader.read();
+    try {
+        while (true) {
+            const { done, value } = await reader.read();
 
-        // At the end of the stream, flush the decoder and treat what is left as a complete
-        // line: the last event is not always followed by a newline
-        buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = done ? '' : lines.pop() || '';
+            // At the end of the stream, flush the decoder and treat what is left as a complete
+            // line: the last event is not always followed by a newline
+            const chunkText = done ? decoder.decode() : decoder.decode(value, { stream: true });
+            const translated = translator.pushChunk(chunkText, done, false);
 
-        for (const line of lines) {
-            if (!line.startsWith('data:')) continue;
-
-            const jsonText = line.slice(5).trim();
-            if (!jsonText) continue;
-
-            try {
-                const data = JSON.parse(jsonText);
-                const innerResponse = data.response || data;
-
-                // Extract usage metadata (including cache tokens)
-                const usage = innerResponse.usageMetadata;
-                if (usage) {
-                    inputTokens = usage.promptTokenCount || inputTokens;
-                    outputTokens = usage.candidatesTokenCount || outputTokens;
-                    cacheReadTokens = usage.cachedContentTokenCount || cacheReadTokens;
-                }
-
-                const candidates = innerResponse.candidates || [];
-                const firstCandidate = candidates[0] || {};
-                const content = firstCandidate.content || {};
-                const parts = content.parts || [];
-
-                // Emit message_start on first data
-                // Note: input_tokens = promptTokenCount - cachedContentTokenCount (Antigravity includes cached in total)
-                if (!hasEmittedStart && parts.length > 0) {
-                    hasEmittedStart = true;
-                    yield {
-                        type: 'message_start',
-                        message: {
-                            id: messageId,
-                            type: 'message',
-                            role: 'assistant',
-                            content: [],
-                            model: originalModel,
-                            stop_reason: null,
-                            stop_sequence: null,
-                            usage: {
-                                input_tokens: inputTokens - cacheReadTokens,
-                                output_tokens: 0,
-                                cache_read_input_tokens: cacheReadTokens,
-                                cache_creation_input_tokens: 0
-                            }
-                        }
-                    };
-                }
-
-                // Process each part
-                for (const part of parts) {
-                    if (part.thought === true) {
-                        // Handle thinking block
-                        const text = part.text || '';
-                        const signature = part.thoughtSignature || '';
-
-                        if (currentBlockType !== 'thinking') {
-                            if (currentBlockType !== null) {
-                                yield { type: 'content_block_stop', index: blockIndex };
-                                blockIndex++;
-                            }
-                            currentBlockType = 'thinking';
-                            currentThinkingSignature = '';
-                            yield {
-                                type: 'content_block_start',
-                                index: blockIndex,
-                                content_block: { type: 'thinking', thinking: '' }
-                            };
-                        }
-
-                        if (signature && signature.length >= MIN_SIGNATURE_LENGTH) {
-                            currentThinkingSignature = signature;
-                        }
-
-                        yield {
-                            type: 'content_block_delta',
-                            index: blockIndex,
-                            delta: { type: 'thinking_delta', thinking: text }
-                        };
-
-                    } else if (part.text !== undefined) {
-                        // Skip empty parts. A whitespace-only part is content once a text block is
-                        // open (e.g. the blank line between paragraphs) but must not open a block itself.
-                        if (!part.text || (currentBlockType !== 'text' && part.text.trim().length === 0)) {
-                            continue;
-                        }
-
-                        // Handle regular text
-                        if (currentBlockType !== 'text') {
-                            if (currentBlockType === 'thinking' && currentThinkingSignature) {
-                                yield {
-                                    type: 'content_block_delta',
-                                    index: blockIndex,
-                                    delta: { type: 'signature_delta', signature: currentThinkingSignature }
-                                };
-                                currentThinkingSignature = '';
-                            }
-                            if (currentBlockType !== null) {
-                                yield { type: 'content_block_stop', index: blockIndex };
-                                blockIndex++;
-                            }
-                            currentBlockType = 'text';
-                            yield {
-                                type: 'content_block_start',
-                                index: blockIndex,
-                                content_block: { type: 'text', text: '' }
-                            };
-                        }
-
-                        yield {
-                            type: 'content_block_delta',
-                            index: blockIndex,
-                            delta: { type: 'text_delta', text: part.text }
-                        };
-
-                    } else if (part.functionCall) {
-                        // Handle tool use
-                        // For Gemini 3+, capture thoughtSignature from the functionCall part
-                        // The signature is a sibling to functionCall, not inside it
-                        const functionCallSignature = part.thoughtSignature || '';
-
-                        if (currentBlockType === 'thinking' && currentThinkingSignature) {
-                            yield {
-                                type: 'content_block_delta',
-                                index: blockIndex,
-                                delta: { type: 'signature_delta', signature: currentThinkingSignature }
-                            };
-                            currentThinkingSignature = '';
-                        }
-                        if (currentBlockType !== null) {
-                            yield { type: 'content_block_stop', index: blockIndex };
-                            blockIndex++;
-                        }
-                        currentBlockType = 'tool_use';
-                        stopReason = 'tool_use';
-
-                        const toolId = part.functionCall.id || `toolu_${crypto.randomBytes(12).toString('hex')}`;
-
-                        // For Gemini, include the thoughtSignature in the tool_use block
-                        // so it can be sent back in subsequent requests
-                        const toolUseBlock = {
-                            type: 'tool_use',
-                            id: toolId,
-                            name: part.functionCall.name,
-                            input: {}
-                        };
-
-                        // Store the signature in the tool_use block for later retrieval
-                        if (functionCallSignature && functionCallSignature.length >= MIN_SIGNATURE_LENGTH) {
-                            toolUseBlock.thoughtSignature = functionCallSignature;
-                            // Cache for future requests (Claude Code may strip this field)
-                            cacheSignature(toolId, functionCallSignature);
-                        }
-
-                        yield {
-                            type: 'content_block_start',
-                            index: blockIndex,
-                            content_block: toolUseBlock
-                        };
-
-                        yield {
-                            type: 'content_block_delta',
-                            index: blockIndex,
-                            delta: {
-                                type: 'input_json_delta',
-                                partial_json: JSON.stringify(part.functionCall.args || {})
-                            }
-                        };
-                    }
-                }
-
-                // Check finish reason
-                if (firstCandidate.finishReason) {
-                    if (firstCandidate.finishReason === 'MAX_TOKENS') {
-                        stopReason = 'max_tokens';
-                    } else if (firstCandidate.finishReason === 'STOP' && stopReason !== 'tool_use') {
-                        // Gemini reports STOP for function calls too - keep tool_use so the client runs the tool
-                        stopReason = 'end_turn';
-                    }
-                }
-
-            } catch (parseError) {
-                console.log('[CloudCode] SSE parse error:', parseError.message);
+            for (const sig of translated.signatures) {
+                cacheSignature(sig.toolId, sig.signature);
             }
-        }
+            for (const event of translated.events) {
+                yield event;
+            }
 
-        if (done) break;
+            if (done) break;
+        }
+    } finally {
+        await reader.cancel().catch(() => {});
     }
 
-    // Handle no content received
-    if (!hasEmittedStart) {
-        console.log('[CloudCode] WARNING: No content parts received, emitting empty message');
-        yield {
-            type: 'message_start',
-            message: {
-                id: messageId,
-                type: 'message',
-                role: 'assistant',
-                content: [],
-                model: originalModel,
-                stop_reason: null,
-                stop_sequence: null,
-                usage: {
-                    input_tokens: inputTokens - cacheReadTokens,
-                    output_tokens: 0,
-                    cache_read_input_tokens: cacheReadTokens,
-                    cache_creation_input_tokens: 0
-                }
-            }
-        };
-
-        yield {
-            type: 'content_block_start',
-            index: 0,
-            content_block: { type: 'text', text: '' }
-        };
-        yield {
-            type: 'content_block_delta',
-            index: 0,
-            delta: { type: 'text_delta', text: '[No response received from API]' }
-        };
-        yield { type: 'content_block_stop', index: 0 };
-    } else {
-        // Close any open block
-        if (currentBlockType !== null) {
-            if (currentBlockType === 'thinking' && currentThinkingSignature) {
-                yield {
-                    type: 'content_block_delta',
-                    index: blockIndex,
-                    delta: { type: 'signature_delta', signature: currentThinkingSignature }
-                };
-            }
-            yield { type: 'content_block_stop', index: blockIndex };
-        }
+    const tail = translator.finish(false);
+    for (const event of tail.events) {
+        yield event;
     }
-
-    // Emit message_delta and message_stop
-    yield {
-        type: 'message_delta',
-        delta: { stop_reason: stopReason, stop_sequence: null },
-        usage: {
-            output_tokens: outputTokens,
-            cache_read_input_tokens: cacheReadTokens,
-            cache_creation_input_tokens: 0
-        }
-    };
-
-    yield { type: 'message_stop' };
 }
 
 /**

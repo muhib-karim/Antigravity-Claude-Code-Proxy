@@ -1,3 +1,4 @@
+import { REQUEST_TIMEOUT_MS } from './constants.js';
 // Perplexity Client
 
 
@@ -105,7 +106,8 @@ export class PerplexityClient {
                         'Authorization': `Bearer ${apiKey}`,
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify(payload)
+                    body: JSON.stringify(payload),
+                    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
                 });
 
                 if (response.status === 429 || response.status === 403) {

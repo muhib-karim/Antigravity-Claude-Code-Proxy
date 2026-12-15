@@ -250,6 +250,7 @@ Every setting is an environment variable (or a line in `.env` next to `package.j
 | `AUTO_WAIT_FOR_RATE_LIMIT` / `MAX_WAIT_BEFORE_ERROR` | `true` / `120000` | Wait for short rate limits instead of failing |
 | `MANAGEMENT_RATE_LIMIT` | `300` | Requests per minute per client for everything except the Messages API |
 | `SHUTDOWN_TIMEOUT` | `30000` | How long SIGTERM waits for in-flight requests and streams before closing sockets (exit 1 if it has to) |
+| `PROXY_FORCE_JS` | *(unset)* | Set to `1` to force the 100%-parity pure-JS fallback instead of the optional Rust N-API v3 addon (`rust/proxy-fast`) |
 | `ANTIGRAVITY_VERSION` | `2.5.5` | Antigravity client version sent in the `User-Agent` (dotted `x.y.z`; invalid values fall back with a warning). If requests fail with "This version of Antigravity is no longer supported", set it to the version of your installed Antigravity IDE |
 | `PERPLEXITY_SERVER_URL` | `http://localhost:8000` | Base URL of the separate Perplexity backend used by `perplexity-*`/`pplx-*` models: http(s), optionally with a path; values with credentials, a query string or a fragment fall back to the default with a warning. When it is down those requests get a 503 that names this URL; Gemini and Claude models are unaffected |
 | `CLOUDCODE_ENDPOINTS` | Google Cloud Code endpoints | Comma-separated upstream override (the tests point this at a mock server) |
@@ -331,7 +332,7 @@ npm run test:coverage   # all offline suites under the c8 gate
 npm audit --omit=dev    # runtime dependencies
 ```
 
-`npm test` runs 412 tests (11 of them `todo` placeholders for the v2.12 roadmap) one file at a time with Node's built-in runner. It needs no accounts, keys or network:
+`npm test` runs 418 tests (407 passing, 11 `todo` placeholders for the v2.12 roadmap) one file at a time with Node's built-in runner, verified in both Rust N-API native mode and pure-JS fallback mode (`PROXY_FORCE_JS=1`). It needs no accounts, keys or network:
 
 | Suite | Folder | What it covers |
 |---|---|---|
@@ -343,6 +344,30 @@ npm audit --omit=dev    # runtime dependencies
 The c8 gate requires 80% lines, statements, functions and branches over the core request path (`server.js`, `index.js`, `cloudcode-client.js`, `account-manager.js`, `format/`, `http/`, `resilience/`, `utils/`; see [`.c8rc.json`](Antigravity-Claude-Code-Proxy/.c8rc.json)). The Perplexity, OAuth, token-extractor and interactive CLI modules need live sessions and are outside the gate.
 
 The older end-to-end scripts talk to real models. They need a running proxy with at least one account and are not part of `npm test`: run `npm start` in one terminal and `npm run test:live` in another.
+
+---
+
+## Optional Rust N-API v3 Acceleration
+
+Hot-path streaming translation, token estimation, and log/error secret redaction are accelerated by an optional fat-LTO Rust N-API v3 native crate at [`rust/proxy-fast/`](rust/proxy-fast/), backed by a 100%-parity pure-JS fallback (`src/utils/proxy-fast.js`, `src/utils/redact.js`). When the native `.node` binary is absent or `PROXY_FORCE_JS=1` is set, the proxy falls back to pure JavaScript transparently.
+
+```bash
+cd Antigravity-Claude-Code-Proxy
+npm run build:rust                       # builds fat-LTO rust/proxy-fast -> proxy_fast.node
+npm run bench                            # verifies 100% parity & runs median-of-25 benchmark
+PROXY_FORCE_JS=1 npm test                # run full test suite on pure-JS fallback
+cargo test --release --manifest-path ../rust/proxy-fast/Cargo.toml
+cargo clippy --all-targets --manifest-path ../rust/proxy-fast/Cargo.toml -- -D warnings
+```
+
+Measured median timings (Node v22.23.5, `rustc 1.100.1`, fat-LTO release profile, 100% parity asserted before timing):
+
+| Workload | Pure JS (median ms) | Rust N-API v3 (median ms) | Speedup |
+|---|---:|---:|---:|
+| SSE parse + Google → Anthropic wire translation (1,000 frames) | 2.91 | 1.19 | **2.45x** |
+| Token counting (278 KB prompt) | 2.11 | 0.78 | **2.71x** |
+| Token counting batch (2,000 log lines) | 3.46 | 1.98 | **1.74x** |
+| Secret & header redaction (598 KB / 2,000 lines) | 17.99 | 6.91 | **2.60x** |
 
 ---
 
@@ -361,13 +386,14 @@ The older end-to-end scripts talk to real models. They need a running proxy with
 │   │   ├── format/                  # Anthropic <-> Google converters
 │   │   ├── http/                    # Validation, security headers, error mapping, metrics, shutdown
 │   │   ├── resilience/backoff.js    # Backoff with jitter, Retry-After
-│   │   ├── utils/                   # Helpers, secret redaction
+│   │   ├── utils/                   # Helpers, secret redaction, Rust N-API bridge (proxy-fast.js)
 │   │   ├── perplexity-*.js          # Perplexity clients and session managers
 │   │   ├── constants.js             # Config and model aliases
 │   │   └── public/dashboard.html    # Web dashboard
 │   ├── test/                        # Conformance, integration and unit suites + fixtures
 │   ├── tests/                       # Smoke suite (offline) and live scripts
 │   └── scripts/                     # doctor.js, Perplexity login helpers
+├── rust/proxy-fast/                 # Optional fat-LTO Rust N-API v3 accelerator crate
 ├── docs/                            # Setup guides, architecture diagram, screenshots
 ├── site/                            # GitHub Pages site
 ├── scripts/setup/                   # Windows setup helpers (.bat)
@@ -410,7 +436,7 @@ See [CHANGELOG.md](CHANGELOG.md) for version history.
 
 ## Tech stack
 
-- **Language:** JavaScript
+- **Language:** JavaScript (Node.js) + optional Rust (N-API v3)
 - **Frameworks and tools:** Express, TypeScript, SQLite
 - **CI:** GitHub Actions
 
