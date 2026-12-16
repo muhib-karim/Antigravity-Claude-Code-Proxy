@@ -71,14 +71,24 @@ jobs:
           npm ci
           npm test
 
+      - name: Build release archive and checksums
+        run: |
+          ARCHIVE="$RUNNER_TEMP/antigravity-claude-code-proxy-${TAG}.tar.gz"
+          git archive --format=tar.gz --prefix="antigravity-claude-code-proxy-${TAG}/" -o "$ARCHIVE" HEAD
+          (cd "$RUNNER_TEMP" && sha256sum "antigravity-claude-code-proxy-${TAG}.tar.gz" > SHA256SUMS.txt)
+          cat "$RUNNER_TEMP/SHA256SUMS.txt"
+
       - name: Create or update the GitHub release (Latest)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          ARCHIVE="$RUNNER_TEMP/antigravity-claude-code-proxy-${TAG}.tar.gz"
+          SUMS="$RUNNER_TEMP/SHA256SUMS.txt"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "$TAG" --notes-file "$NOTES_FILE" --draft=false --latest
+            gh release upload "$TAG" "$ARCHIVE" "$SUMS" --clobber
           else
-            gh release create "$TAG" --title "$TAG" --notes-file "$NOTES_FILE" --verify-tag --latest
+            gh release create "$TAG" "$ARCHIVE" "$SUMS" --title "$TAG" --notes-file "$NOTES_FILE" --verify-tag --latest
           fi
           # Verify through the REST API: older gh releases on the runner lack the isLatest JSON field
           url=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .html_url)

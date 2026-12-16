@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 - **Optional Rust N-API v3 Accelerator (`rust/proxy-fast`)**: fat-LTO native crate accelerating single-pass SSE frame extraction & Google-to-Anthropic streaming translation (**2.45x**), linear-time token counting (**2.71x** single / **1.74x** batch), and linear-time URL/secret redaction (**2.60x**). Automatically falls back with 100% parity to pure JS (`src/utils/proxy-fast.js`) when unbuilt or when `PROXY_FORCE_JS=1` is set.
 - **Parity Tests & Reproducible Benchmark**: added `test/unit/proxy-fast.test.mjs` (dual-mode native/JS parity + bounded cache eviction) and `benchmarks/bench_rust_accel.mjs` (`npm run build:rust`, `npm run bench`).
+- **Release Assets & Companion Cross-Link**: upgraded `.github/workflows/release.yml` to build and attach a clean release tarball (`antigravity-claude-code-proxy-<tag>.tar.gz`) and `SHA256SUMS.txt` on GitHub Releases, and cross-linked the companion `Claude-Proxy-Extension` (10.5k+ Open VSX downloads) in `README.md`.
 
 ### Security & Hardening
 - **SSE backpressure & stream cleanup**: added `writeSseChunk()` respecting `res.write()` drain/close events and client abort signals, guaranteed `reader.cancel()` in `finally` blocks across Google and Perplexity streaming paths, and guarded `sendError()` against writing to destroyed/ended sockets.

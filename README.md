@@ -30,6 +30,7 @@
   <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/stargazers"><img src="https://img.shields.io/github/stars/muhib-karim/Antigravity-Claude-Code-Proxy?style=for-the-badge&color=FBBF24&label=Stars" alt="GitHub Stars"></a>
   <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/network/members"><img src="https://img.shields.io/github/forks/muhib-karim/Antigravity-Claude-Code-Proxy?style=for-the-badge&color=38BDF8&label=Forks" alt="GitHub Forks"></a>
   <a href="https://buymeacoffee.com/muhib.karim"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=071222&labelColor=0B192E" alt="Buy Me a Coffee"></a>
+  <a href="https://github.com/muhib-karim/Claude-Proxy-Extension"><img src="https://img.shields.io/open-vsx/dt/ai-dev-2024/claude-proxy-status?style=for-the-badge&color=38BDF8&label=Companion%20Extension%20Open%20VSX" alt="Companion VS Code Extension Open VSX Downloads"></a>
 </p>
 
 <p align="center">
@@ -70,7 +71,7 @@ Antigravity Claude Code Proxy is a local Node.js/Express gateway. It speaks the 
 - **Resilient upstream calls** (v2.11.0): exponential backoff with jitter, `Retry-After` honoured, bounded timeouts, no replay of a started stream, cancellation when the client disconnects, and graceful shutdown that drains open streams.
 - **Operable**: `/livez`, `/readyz` and Prometheus `/metrics`; a multi-stage Docker image that runs as a non-root user.
 - **Verified offline**: a 41-fixture Anthropic conformance suite plus unit and integration tests (412 in total) run against a mock upstream on every push.
-- **Status bar extension** for VS Code-based editors. It shows the active model and quotas and allows one-click switching.
+- **Status bar extension** ([`Claude-Proxy-Extension`](https://github.com/muhib-karim/Claude-Proxy-Extension) — 10.5k+ downloads on [Open VSX](https://open-vsx.org/extension/ai-dev-2024/claude-proxy-status)) for VS Code-based editors. It shows the active model and quotas and allows one-click switching.
 
 > **Verification scope.** CI runs lint, format and type checks, the offline suites under an 80% coverage gate on Node 22 and 24 against mocked upstreams, a Docker build and smoke run, CodeQL, secret scanning and a runtime dependency audit. Those checks do not establish current access to every remote model or account. Provider names and model identifiers can change; verify the configured provider before relying on it.
 >
@@ -434,7 +435,7 @@ See [SECURITY.md](SECURITY.md) for the full policy and how to report a vulnerabi
 - The Perplexity backend is a separate server that is not included here.
 - The Docker image is built and smoke-tested in CI but not published to a registry.
 - The Windows setup scripts and PowerShell steps are not verified in CI.
-- The status bar extension source lives in its own repository and is cloned by the release workflows.
+- The companion status bar extension source lives in [`Claude-Proxy-Extension`](https://github.com/muhib-karim/Claude-Proxy-Extension) ([Open VSX](https://open-vsx.org/extension/ai-dev-2024/claude-proxy-status), 10.5k+ downloads) and is cloned by the extension release workflows.
 
 See [CHANGELOG.md](CHANGELOG.md) for version history.
 
