@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Antigravity Claude Code Proxy: many models behind Claude Code</title>
-<meta name="description" content="A local proxy that lets Claude Code use Gemini, GPT, Grok, Claude and more, with managed sessions, failover, a live dashboard and an IDE status bar. v2.11.0 adds a conformance suite, resilience, hardening, metrics and a Docker image.">
+<title>Antigravity Claude Code Proxy — Anthropic Messages Gateway</title>
+<meta name="description" content="A local proxy at localhost:8080 that lets Claude Code route to Gemini, GPT, Grok, Claude, Kimi, and Perplexity models with managed sessions, failover, live dashboard, and Rust N-API v3 acceleration.">
 <meta property="og:title" content="Antigravity Claude Code Proxy">
-<meta property="og:description" content="Use 20+ models from Claude Code through one local proxy, with failover, a dashboard and a status bar.">
+<meta property="og:description" content="Use 20+ models from Claude Code through one local Anthropic-compatible gateway, with failover, a dashboard, and a status bar.">
 <link rel="canonical" href="https://muhib-karim.github.io/Antigravity-Claude-Code-Proxy/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://muhib-karim.github.io/Antigravity-Claude-Code-Proxy/">
@@ -14,197 +14,604 @@
 <meta property="og:image:alt" content="Antigravity Claude Code Proxy banner">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Antigravity Claude Code Proxy">
-<meta name="twitter:description" content="Use 20+ models from Claude Code through one local proxy, with failover, a dashboard and a status bar.">
+<meta name="twitter:description" content="Use 20+ models from Claude Code through one local proxy, with failover, a dashboard, and a status bar.">
 <meta name="twitter:image" content="https://muhib-karim.github.io/Antigravity-Claude-Code-Proxy/images/banner.png">
 <meta name="twitter:image:alt" content="Antigravity Claude Code Proxy banner">
 <meta name="color-scheme" content="dark">
 <style>
-:root{--acc2-fill:#8466ff;--bg:#0b0d12;--card:#141824;--line:#232a3b;--fg:#e7eaf2;--mut:#a3abbf;--acc:#00d4aa;--acc2:#7c5cff;--code:#0f131c}
-*{box-sizing:border-box}
-html{scrollbar-color:var(--line) var(--bg)}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-::selection{background:rgba(0,212,170,.28);color:var(--fg)}
-a{color:var(--acc);text-underline-offset:3px;text-decoration-thickness:1px}
-a:hover{text-decoration-thickness:2px}
-:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
-.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
-header{padding:28px 0 8px}.hero img{width:100%;height:auto;border-radius:14px;border:1px solid var(--line)}
-h1{font-size:clamp(28px,4vw,44px);margin:28px 0 8px;line-height:1.15;text-wrap:balance}
-h2{margin:64px 0 14px;font-size:26px;line-height:1.25;text-wrap:balance}
-h3{margin:28px 0 8px;font-size:18px}
-p{max-width:72ch}
-.lead{color:var(--mut);font-size:19px;max-width:760px}
-.release{display:inline-flex;align-items:center;gap:10px;margin-top:18px;padding:6px 12px 6px 6px;border:1px solid var(--line);border-radius:999px;color:var(--fg);text-decoration:none;font-size:14px}
-.release b{background:linear-gradient(90deg,var(--acc),var(--acc2-fill));color:#06110e;border-radius:999px;padding:2px 10px;font-size:13px}
-.release:hover{border-color:var(--acc)}
-.btns{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}
-.btn{padding:11px 18px;border-radius:10px;text-decoration:none;font-weight:600;border:1px solid var(--line);color:var(--fg);transition:border-color .2s cubic-bezier(.16,1,.3,1),transform .2s cubic-bezier(.16,1,.3,1)}
-.btn:hover{border-color:var(--acc);transform:translateY(-1px)}
-.btn.p{background:linear-gradient(90deg,var(--acc),var(--acc2-fill));color:#06110e;border:0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
-.card b{display:block;margin-bottom:4px}.card p{margin:0;color:var(--mut);font-size:15px}
-pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;font-size:14px;line-height:1.55}
-figure{margin:0}figure img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:var(--code)}
-figcaption{color:var(--mut);font-size:14px;margin-top:6px}
-.diagram{background:var(--code);border:1px solid var(--line);border-radius:14px;padding:18px;overflow-x:auto}
-.diagram svg{display:block;width:100%;min-width:640px;height:auto}
-.proof{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
-.proof th,.proof td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--line)}
-.proof th{color:var(--mut);font-weight:600;font-size:13px;letter-spacing:.02em}
-.proof td:first-child{font-weight:600;white-space:nowrap}
-.proof td:nth-child(2){color:var(--mut)}
-.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:4px 8px}
-.note{color:var(--mut);font-size:15px}
-footer{color:var(--mut);padding:40px 0;border-top:1px solid var(--line);margin-top:64px;font-size:14px}
-footer p{margin:4px 0}
-@media (max-width:640px){
-.proof thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.proof,.proof tbody,.proof tr,.proof td{display:block;width:100%}
-.proof tr{padding:14px 16px;border-bottom:1px solid var(--line)}
-.proof tr:last-child{border-bottom:0}
-.proof td{padding:0;border:0}
-.proof td:first-child{white-space:normal;margin-bottom:4px}
-.proof td:nth-child(3){margin-top:8px;font-size:14px}
-}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  :root {
+    --bg: #0B0C0E;
+    --bg-recessed: #0E1014;
+    --card: #121418;
+    --raised: #191C22;
+    --line: #232730;
+    --line-strong: #313744;
+    --fg: #F3F4F6;
+    --mut: #9CA3AF;
+    --soft: #6B7280;
+    --acc: #10B981;
+    --acc-hover: #34D399;
+    --acc-on: #051B14;
+    --acc-soft: rgba(16, 185, 129, 0.12);
+    --ease: cubic-bezier(0.23, 1, 0.32, 1);
+    --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scrollbar-color: var(--line-strong) var(--bg); }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: rgba(16, 185, 129, 0.25); color: var(--fg); }
+  a { color: var(--acc-hover); text-decoration: none; text-underline-offset: 3px; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 4px; }
+  code, pre { font-family: var(--mono); }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; min-width: 0; }
+  main > section, .hero-grid > *, .grid > *, .quickstart-grid > *, .diagram { min-width: 0; max-width: 100%; }
+
+  /* Sticky Top Nav */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: #0B0C0E;
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--fg);
+    font-weight: 600;
+    font-size: 14.5px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .brand:hover { text-decoration: none; }
+  .brand-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .ver-badge {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--acc-hover);
+    background: var(--acc-soft);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .nav-links { display: flex; align-items: center; gap: 20px; font-size: 13.5px; }
+  .nav-links a { color: var(--mut); font-weight: 500; transition: color 150ms var(--ease); }
+  .nav-links a:hover { color: var(--fg); text-decoration: none; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 16px;
+    border-radius: 6px;
+    border: 1px solid var(--line-strong);
+    background: var(--raised);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 120ms var(--ease);
+  }
+  .btn:hover { background: #22262F; border-color: #3E4554; text-decoration: none; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: var(--acc);
+    color: var(--acc-on);
+    border-color: var(--acc);
+    font-weight: 600;
+  }
+  .btn-primary:hover { background: var(--acc-hover); border-color: var(--acc-hover); }
+  .btn-ghost { background: transparent; border-color: var(--line); color: var(--mut); }
+  .btn-ghost:hover { color: var(--fg); border-color: var(--line-strong); background: var(--card); }
+  .btn-sm { min-height: 32px; padding: 0 12px; font-size: 12.5px; }
+
+  /* Hero */
+  .hero { padding: 56px 0 44px; border-bottom: 1px solid var(--line); }
+  .hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 32px; align-items: start; }
+  .release-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--mut);
+    margin-bottom: 14px;
+  }
+  .release-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); flex-shrink: 0; }
+  h1 {
+    margin: 0 0 16px;
+    font-size: clamp(30px, 4.2vw, 44px);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    font-weight: 600;
+    color: var(--fg);
+    text-wrap: balance;
+  }
+  .lead { margin: 0 0 24px; color: var(--mut); font-size: 15.5px; max-width: 60ch; }
+  .lead code {
+    font-size: 13px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--fg);
+  }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  /* Runtime Spec Card */
+  .spec-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 12px 16px;
+    background: var(--bg-recessed);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--mut);
+  }
+  .spec-status { display: inline-flex; align-items: center; gap: 7px; color: var(--acc-hover); }
+  .spec-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--line);
+  }
+  .spec-cell { background: var(--card); padding: 14px 16px; }
+  .spec-val {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--fg);
+    line-height: 1.25;
+  }
+  .spec-val.acc { color: var(--acc-hover); }
+  .spec-label { font-size: 12px; color: var(--mut); margin-top: 4px; }
+  .spec-routes {
+    padding: 12px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--bg-recessed);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--mut);
+  }
+  .spec-routes code { color: var(--fg); }
+
+  /* Sections */
+  section { padding: 48px 0; border-bottom: 1px solid var(--line); }
+  main > section:last-of-type { border-bottom: 0; }
+  .section-kicker {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--acc-hover);
+    margin-bottom: 6px;
+  }
+  h2 {
+    margin: 0 0 10px;
+    font-size: clamp(22px, 2.6vw, 26px);
+    font-weight: 600;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    color: var(--fg);
+  }
+  h3 { margin: 24px 0 8px; font-size: 15.5px; font-weight: 600; color: var(--fg); }
+  .section-desc { margin: 0 0 20px; color: var(--mut); max-width: 72ch; font-size: 14.5px; }
+  .note { color: var(--mut); font-size: 14px; margin-top: 14px; }
+
+  /* Diagram & Code */
+  .diagram {
+    background: var(--bg-recessed);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px;
+    overflow-x: auto;
+  }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  pre {
+    background: var(--bg-recessed);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow: auto;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--fg);
+    margin: 0 0 16px;
+  }
+
+  /* Grids & Cards */
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px;
+  }
+  .card b { display: block; margin-bottom: 6px; font-size: 14.5px; font-weight: 600; color: var(--fg); }
+  .card b code { font-size: 13px; color: var(--acc-hover); }
+  .card p { margin: 0; color: var(--mut); font-size: 13.5px; }
+
+  /* Table */
+  .tablewrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+  }
+  .proof {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .proof th, .proof td {
+    text-align: left;
+    vertical-align: top;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .proof th {
+    background: var(--bg-recessed);
+    color: var(--mut);
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: 12px;
+  }
+  .proof td:first-child { font-weight: 600; color: var(--fg); white-space: nowrap; }
+  .proof td:nth-child(2) { color: var(--mut); }
+  .proof td code {
+    font-size: 12px;
+    background: var(--bg-recessed);
+    border: 1px solid var(--line);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--fg);
+  }
+  .proof tr:last-child td { border-bottom: 0; }
+
+  /* Showcase */
+  .showcase-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  figure {
+    margin: 0;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: contain;
+    background: var(--bg-recessed);
+  }
+  figcaption {
+    color: var(--mut);
+    font-size: 13px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--line);
+  }
+
+  /* Quick start 2-up */
+  .quickstart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 28px 0 40px;
+    color: var(--mut);
+    font-size: 13px;
+  }
+  .footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px 24px;
+  }
+  .footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
+  .footer-links a { color: var(--fg); font-weight: 500; }
+
+  @media (max-width: 900px) {
+    .hero-grid, .grid, .showcase-grid, .quickstart-grid { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+  }
+  @media (max-width: 700px) {
+    .diagram svg { min-width: 0; width: 100%; height: auto; }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 0 16px; }
+    .hero { padding: 32px 0 28px; }
+    section { padding: 32px 0; }
+    .proof thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .proof, .proof tbody, .proof tr, .proof td { display: block; width: 100%; }
+    .proof tr { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    .proof tr:last-child { border-bottom: 0; }
+    .proof td { padding: 0; border: 0; }
+    .proof td:first-child { white-space: normal; margin-bottom: 4px; }
+    .proof td:nth-child(3) { margin-top: 6px; font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-<header class="hero"><img src="images/banner.png" alt="Antigravity Claude Code Proxy banner" width="1024" height="1024"></header>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F3F4F6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="#10B981" />
+        </svg>
+      </span>
+      <span>Antigravity Proxy</span>
+      <span class="ver-badge">v2.11.0</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#how-it-works">Topology</a>
+      <a href="#features">Capabilities</a>
+      <a href="#verified">Conformance</a>
+      <a href="#showcase">Interface</a>
+      <a href="#quick-start">Quick Start</a>
+      <a href="#operations">Operations</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</header>
+
 <main>
-<a class="release" href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/RELEASE_NOTES_v2.11.0.md"><b>v2.11.0</b> Conformance suite, resilience, hardening, metrics and Docker</a>
-<h1>Run Claude Code on 20+ models.</h1>
-<p class="lead">A local proxy at <code>localhost:8080</code> that speaks the Anthropic Messages API, so Claude Code can use Gemini, GPT, Grok, Claude, Kimi and Perplexity search models, with managed sessions, automatic failover, a live dashboard and a status bar in your IDE.</p>
-<div class="btns">
-<a class="btn p" href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy#quick-start">Quick start</a>
-<a class="btn" href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/releases/latest">Latest release</a>
-<a class="btn" href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy">Source on GitHub</a>
-</div>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="release-line">
+          <span class="release-dot" aria-hidden="true"></span>
+          <span>v2.11.0 · Conformance suite, resilience, hardening &amp; Docker</span>
+        </div>
+        <h1>Run Claude Code on 20+ models</h1>
+        <p class="lead">
+          A local HTTP gateway at <code>localhost:8080</code> speaking the Anthropic Messages API so Claude Code routes cleanly across Gemini, GPT, Grok, Claude, Kimi, and Perplexity search models with managed sessions, automatic failover, a live dashboard, and an IDE status bar.
+        </p>
+        <div class="btns">
+          <a class="btn btn-primary" href="#quick-start">Quick start</a>
+          <a class="btn" href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/releases/latest" target="_blank" rel="noopener">Latest release</a>
+          <a class="btn" href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/RELEASE_NOTES_v2.11.0.md" target="_blank" rel="noopener">Release notes</a>
+        </div>
+      </div>
 
-<h2 id="how-it-works">How it works</h2>
-<p>Claude Code sends Anthropic Messages requests to the proxy. The proxy validates them, picks a model and a signed-in account, translates the request for the upstream and streams the reply back as Anthropic server-sent events. Transient upstream failures are retried with backoff before the first event reaches the client; after that, the stream is never replayed.</p>
-<div class="diagram" role="img" aria-label="Request path: Claude Code to the proxy (validation, routing, account pool, retries) to the upstream; replies stream back as Anthropic SSE events">
-<svg viewBox="0 0 960 300" xmlns="http://www.w3.org/2000/svg" fill="none" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
-<defs>
-<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9aa3b8"/></marker>
-<marker id="ahs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#00d4aa"/></marker>
-</defs>
-<rect x="10" y="90" width="170" height="110" rx="12" fill="#141824" stroke="#232a3b"/>
-<text x="95" y="135" fill="#e7eaf2" font-size="16" font-weight="600" text-anchor="middle">Claude Code</text>
-<text x="95" y="158" fill="#a3abbf" font-size="13" text-anchor="middle">CLI or IDE extension</text>
-<rect x="250" y="20" width="460" height="260" rx="14" fill="#141824" stroke="#7c5cff" stroke-opacity=".6"/>
-<text x="480" y="48" fill="#e7eaf2" font-size="16" font-weight="600" text-anchor="middle">Proxy · localhost:8080</text>
-<g font-size="13" fill="#e7eaf2">
-<rect x="272" y="66" width="130" height="54" rx="9" fill="#0f131c" stroke="#232a3b"/><text x="337" y="91" text-anchor="middle">Validate</text><text x="337" y="108" text-anchor="middle" fill="#a3abbf" font-size="11">400 / 413</text>
-<rect x="415" y="66" width="130" height="54" rx="9" fill="#0f131c" stroke="#232a3b"/><text x="480" y="91" text-anchor="middle">Route model</text><text x="480" y="108" text-anchor="middle" fill="#a3abbf" font-size="11">aliases · sessions</text>
-<rect x="558" y="66" width="130" height="54" rx="9" fill="#0f131c" stroke="#232a3b"/><text x="623" y="91" text-anchor="middle">Translate</text><text x="623" y="108" text-anchor="middle" fill="#a3abbf" font-size="11">Anthropic ↔ Google</text>
-<rect x="272" y="140" width="200" height="54" rx="9" fill="#0f131c" stroke="#232a3b"/><text x="372" y="165" text-anchor="middle">Account pool</text><text x="372" y="182" text-anchor="middle" fill="#a3abbf" font-size="11">sticky · cooldown · rotation</text>
-<rect x="488" y="140" width="200" height="54" rx="9" fill="#0f131c" stroke="#232a3b"/><text x="588" y="165" text-anchor="middle">Retry + backoff</text><text x="588" y="182" text-anchor="middle" fill="#a3abbf" font-size="11">jitter · Retry-After · timeouts</text>
-<rect x="272" y="212" width="416" height="50" rx="9" fill="#0f131c" stroke="#00d4aa" stroke-opacity=".55"/><text x="480" y="234" text-anchor="middle">SSE stream back to the client</text><text x="480" y="251" text-anchor="middle" fill="#a3abbf" font-size="11">message_start → content blocks → message_delta → message_stop</text>
-</g>
-<rect x="780" y="90" width="170" height="110" rx="12" fill="#141824" stroke="#232a3b"/>
-<text x="865" y="130" fill="#e7eaf2" font-size="16" font-weight="600" text-anchor="middle">Upstream</text>
-<text x="865" y="153" fill="#a3abbf" font-size="13" text-anchor="middle">Google Cloud Code</text>
-<text x="865" y="172" fill="#a3abbf" font-size="13" text-anchor="middle">Perplexity</text>
-<path d="M180 128H244" stroke="#9aa3b8" stroke-width="1.5" marker-end="url(#ah)"/>
-<path d="M710 128H774" stroke="#9aa3b8" stroke-width="1.5" marker-end="url(#ah)"/>
-<path d="M780 180Q740 237 694 237" stroke="#00d4aa" stroke-width="1.5" marker-end="url(#ahs)"/>
-<path d="M272 237Q216 237 186 182" stroke="#00d4aa" stroke-width="1.5" marker-end="url(#ahs)"/>
-<text x="212" y="118" fill="#a3abbf" font-size="11" text-anchor="middle">POST</text>
-<text x="742" y="118" fill="#a3abbf" font-size="11" text-anchor="middle">HTTPS</text>
-</svg>
-</div>
-<p class="note">Step through the same path, with links to the code behind each step, in the <a href="architecture/streaming-request.html">interactive streaming-request diagram</a>.</p>
+      <aside class="spec-card" aria-label="Proxy Gateway Specification">
+        <div class="spec-head">
+          <span>proxy-gateway · localhost:8080</span>
+          <span class="spec-status"><span class="release-dot" aria-hidden="true"></span>Anthropic API v1</span>
+        </div>
+        <div class="spec-grid">
+          <div class="spec-cell">
+            <div class="spec-val acc">2.45×</div>
+            <div class="spec-label">SSE translation (Rust N&#8209;API v3)</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-val">2.71×</div>
+            <div class="spec-label">Token counting throughput</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-val">407</div>
+            <div class="spec-label">Offline conformance &amp; unit tests</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-val">0</div>
+            <div class="spec-label">Open CodeQL alerts</div>
+          </div>
+        </div>
+        <div class="spec-routes">
+          <span><code>POST /v1/messages</code></span>
+          <span><code>GET /livez</code></span>
+          <span><code>GET /readyz</code></span>
+          <span><code>GET /metrics</code></span>
+          <span><code>GET /dashboard</code></span>
+        </div>
+      </aside>
+    </div>
+  </section>
 
-<h2 id="features">Features</h2>
-<div class="grid">
-<div class="card"><b>Multi-provider</b><p>Gemini, GPT, Grok, Claude, Kimi and more through one Anthropic-compatible endpoint.</p></div>
-<div class="card"><b>Session failover</b><p>Keeps requests on a stable signed-in session and moves to another when one is unavailable.</p></div>
-<div class="card"><b>Live dashboard</b><p>Accounts, usage and one-click model switching at <code>localhost:8080/dashboard</code>.</p></div>
-<div class="card"><b>IDE status bar</b><p>Current model and quotas with reset times, right in VS Code or Antigravity.</p></div>
-<div class="card"><b>Agentic fallback</b><p>Chat-only models switch to an agentic model automatically when tools are needed.</p></div>
-<div class="card"><b>Runs anywhere</b><p>Node.js 22.13+ or a non-root Docker image with a healthcheck, probes and Prometheus metrics.</p></div>
-</div>
+  <section id="how-it-works">
+    <div class="wrap">
+      <div class="section-kicker">Request Lifecycle</div>
+      <h2>How it works</h2>
+      <p class="section-desc">Claude Code sends Anthropic Messages requests to the proxy. The gateway validates payloads, picks a model and a signed-in account, translates to upstream schema, and streams replies back as Anthropic SSE events. Transient upstream failures retry with backoff before the first event reaches the client; once started, streams never replay.</p>
+      <div class="diagram" role="img" aria-label="Request path: Claude Code to the proxy (validation, routing, account pool, retries) to the upstream; replies stream back as Anthropic SSE events">
+        <svg viewBox="0 0 960 300" xmlns="http://www.w3.org/2000/svg" fill="none" font-family='"IBM Plex Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif'>
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9CA3AF"/></marker>
+            <marker id="ahs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#10B981"/></marker>
+          </defs>
+          <rect x="10" y="90" width="170" height="110" rx="8" fill="#121418" stroke="#232730"/>
+          <text x="95" y="135" fill="#F3F4F6" font-size="15" font-weight="600" text-anchor="middle">Claude Code</text>
+          <text x="95" y="158" fill="#9CA3AF" font-size="12.5" text-anchor="middle">CLI or IDE extension</text>
+          <rect x="250" y="20" width="460" height="260" rx="10" fill="#121418" stroke="#313744"/>
+          <text x="480" y="48" fill="#F3F4F6" font-size="15" font-weight="600" text-anchor="middle">Proxy · localhost:8080</text>
+          <g font-size="13" fill="#F3F4F6">
+            <rect x="272" y="66" width="130" height="54" rx="6" fill="#0E1014" stroke="#232730"/><text x="337" y="91" text-anchor="middle">Validate</text><text x="337" y="108" text-anchor="middle" fill="#9CA3AF" font-size="11">400 / 413</text>
+            <rect x="415" y="66" width="130" height="54" rx="6" fill="#0E1014" stroke="#232730"/><text x="480" y="91" text-anchor="middle">Route model</text><text x="480" y="108" text-anchor="middle" fill="#9CA3AF" font-size="11">aliases · sessions</text>
+            <rect x="558" y="66" width="130" height="54" rx="6" fill="#0E1014" stroke="#232730"/><text x="623" y="91" text-anchor="middle">Translate</text><text x="623" y="108" text-anchor="middle" fill="#9CA3AF" font-size="11">Anthropic ↔ Google</text>
+            <rect x="272" y="140" width="200" height="54" rx="6" fill="#0E1014" stroke="#232730"/><text x="372" y="165" text-anchor="middle">Account pool</text><text x="372" y="182" text-anchor="middle" fill="#9CA3AF" font-size="11">sticky · cooldown · rotation</text>
+            <rect x="488" y="140" width="200" height="54" rx="6" fill="#0E1014" stroke="#232730"/><text x="588" y="165" text-anchor="middle">Retry + backoff</text><text x="588" y="182" text-anchor="middle" fill="#9CA3AF" font-size="11">jitter · Retry-After · timeouts</text>
+            <rect x="272" y="212" width="416" height="50" rx="6" fill="#0E1014" stroke="#10B981" stroke-opacity=".75"/><text x="480" y="234" text-anchor="middle">SSE stream back to the client</text><text x="480" y="251" text-anchor="middle" fill="#9CA3AF" font-size="11">message_start → content blocks → message_delta → message_stop</text>
+          </g>
+          <rect x="780" y="90" width="170" height="110" rx="8" fill="#121418" stroke="#232730"/>
+          <text x="865" y="130" fill="#F3F4F6" font-size="15" font-weight="600" text-anchor="middle">Upstream</text>
+          <text x="865" y="153" fill="#9CA3AF" font-size="12.5" text-anchor="middle">Google Cloud Code</text>
+          <text x="865" y="172" fill="#9CA3AF" font-size="12.5" text-anchor="middle">Perplexity</text>
+          <path d="M180 128H244" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#ah)"/>
+          <path d="M710 128H774" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#ah)"/>
+          <path d="M780 180Q740 237 694 237" stroke="#10B981" stroke-width="1.5" marker-end="url(#ahs)"/>
+          <path d="M272 237Q216 237 186 182" stroke="#10B981" stroke-width="1.5" marker-end="url(#ahs)"/>
+          <text x="212" y="118" fill="#9CA3AF" font-size="11" text-anchor="middle">POST</text>
+          <text x="742" y="118" fill="#9CA3AF" font-size="11" text-anchor="middle">HTTPS</text>
+        </svg>
+      </div>
+      <p class="note">Step through the same request lifecycle with source links in the <a href="architecture/streaming-request.html">interactive streaming-request diagram</a>.</p>
+    </div>
+  </section>
 
-<h2 id="verified">What v2.11.0 verifies</h2>
-<p>Every claim below is checked in CI on Node 22 and 24 against a scripted mock upstream with synthetic fixtures. No provider accounts, keys or network access are involved, so these checks show protocol behaviour, not live model access.</p>
-<div class="tablewrap">
-<table class="proof">
-<thead><tr><th scope="col">Area</th><th scope="col">What is checked</th><th scope="col">Evidence</th></tr></thead>
-<tbody>
-<tr><td>Anthropic conformance</td><td>Request and response mapping, SSE event order, tool_use and tool_result round-trips, system prompts, stop reasons, usage fields, thinking models</td><td><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/tree/main/Antigravity-Claude-Code-Proxy/test/fixtures/conformance">37 JSON fixtures</a></td></tr>
-<tr><td>Error mapping</td><td>400, 401, 403, 404, 413, 429, 502, 504 and 529 as Anthropic error types, with <code>retry-after</code> when the reset is known, including on streaming requests</td><td><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/Antigravity-Claude-Code-Proxy/src/http/error-mapper.js">error-mapper.js</a></td></tr>
-<tr><td>Resilience</td><td>Exponential backoff with jitter, Retry-After, bounded timeouts, no replay of a started stream, cancellation on client disconnect, account cooldown and rotation, graceful shutdown that drains streams</td><td><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/tree/main/Antigravity-Claude-Code-Proxy/test/unit">unit</a> and <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/tree/main/Antigravity-Claude-Code-Proxy/test/integration">integration</a> tests</td></tr>
-<tr><td>Hardening</td><td>Request validation, body size limit, routing-header allow-list, credentials never forwarded upstream, secrets redacted from logs, security headers, rate limiting, linear-time parsing of prompt text</td><td><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/Antigravity-Claude-Code-Proxy/test/integration/hardening.test.mjs">hardening tests</a></td></tr>
-<tr><td>Rust N-API v3 acceleration</td><td>Optional fat-LTO <code>rust/proxy-fast</code> crate with 100%-parity pure-JS fallback (<code>PROXY_FORCE_JS=1</code>): 2.45x SSE translation, 2.71x token counting, 2.60x secret redaction</td><td><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/Antigravity-Claude-Code-Proxy/benchmarks/bench_rust_accel.mjs">benchmarks</a></td></tr>
-<tr><td>Quality gates</td><td>418 offline tests (407 pass, 11 todo) in both Rust native and JS fallback modes, 4 Rust release tests + 0 clippy warnings, coverage gate of 80% for lines, statements, functions and branches, <code>tsc --noEmit</code>, ESLint, Prettier, CodeQL with zero open alerts, gitleaks, <code>npm audit</code></td><td><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/actions/workflows/ci.yml">CI runs</a></td></tr>
-</tbody>
-</table>
-</div>
+  <section id="features">
+    <div class="wrap">
+      <div class="section-kicker">Architecture</div>
+      <h2>Core Capabilities</h2>
+      <div class="grid">
+        <div class="card"><b>Multi-provider routing</b><p>Gemini, GPT, Grok, Claude, Kimi, and Perplexity models behind one Anthropic-compatible endpoint.</p></div>
+        <div class="card"><b>Session failover</b><p>Keeps requests pinned to a stable signed-in account and rotates automatically when rate-limited.</p></div>
+        <div class="card"><b>Live operations dashboard</b><p>Accounts, model quotas, session tracking, and one-click model switching at <code>localhost:8080/dashboard</code>.</p></div>
+        <div class="card"><b>IDE status bar</b><p>Current model and reset countdowns surfaced directly inside VS Code or Antigravity.</p></div>
+        <div class="card"><b>Agentic fallback</b><p>Chat-only models switch automatically to an agentic model when tool calls are required.</p></div>
+        <div class="card"><b>Node 22+ or non-root Docker</b><p>Native Node.js 22.13+ runtime or hardened non-root container with health probes and Prometheus metrics.</p></div>
+      </div>
+    </div>
+  </section>
 
-<h2 id="showcase">Showcase</h2>
-<div class="grid">
-<figure><img src="images/dashboard.png" alt="Dashboard showing session health and usage" loading="lazy"><figcaption>Dashboard: session health and usage</figcaption></figure>
-<figure><img src="images/quota-popup.png" alt="Quota popup with reset times" loading="lazy"><figcaption>Quotas with reset times</figcaption></figure>
-<figure><img src="images/model-switcher.png" alt="One-click model switcher" loading="lazy"><figcaption>One-click model switching</figcaption></figure>
-</div>
+  <section id="verified">
+    <div class="wrap">
+      <div class="section-kicker">Verification Evidence</div>
+      <h2>What v2.11.0 verifies</h2>
+      <p class="section-desc">Every claim below is checked in CI on Node 22 and 24 against a scripted mock upstream with synthetic fixtures. No provider keys or live network access are required.</p>
+      <div class="tablewrap">
+        <table class="proof">
+          <thead><tr><th scope="col">Area</th><th scope="col">What is checked</th><th scope="col">Evidence</th></tr></thead>
+          <tbody>
+            <tr><td>Anthropic conformance</td><td>Request and response mapping, SSE event order, tool_use and tool_result round-trips, system prompts, stop reasons, usage fields, thinking models</td><td><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/tree/main/Antigravity-Claude-Code-Proxy/test/fixtures/conformance" target="_blank" rel="noopener">37 JSON fixtures</a></td></tr>
+            <tr><td>Error mapping</td><td>400, 401, 403, 404, 413, 429, 502, 504, and 529 mapped as Anthropic error types with <code>retry-after</code> on both JSON and SSE requests</td><td><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/Antigravity-Claude-Code-Proxy/src/http/error-mapper.js" target="_blank" rel="noopener">error-mapper.js</a></td></tr>
+            <tr><td>Resilience</td><td>Exponential backoff with jitter, Retry-After, bounded timeouts, no replay of started streams, client disconnect abort, account cooldown, graceful drain</td><td><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/tree/main/Antigravity-Claude-Code-Proxy/test/unit" target="_blank" rel="noopener">unit</a> &amp; <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/tree/main/Antigravity-Claude-Code-Proxy/test/integration" target="_blank" rel="noopener">integration</a> suites</td></tr>
+            <tr><td>Hardening</td><td>Body size cap, routing-header allow-list, credential isolation, log redaction, CSP security headers, rate limiting, linear-time parsing</td><td><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/Antigravity-Claude-Code-Proxy/test/integration/hardening.test.mjs" target="_blank" rel="noopener">hardening tests</a></td></tr>
+            <tr><td>Rust N-API v3 acceleration</td><td>Optional fat-LTO <code>rust/proxy-fast</code> crate with 100%-parity pure-JS fallback (<code>PROXY_FORCE_JS=1</code>): 2.45× SSE translation, 2.71× token counting, 2.60× secret redaction</td><td><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/Antigravity-Claude-Code-Proxy/benchmarks/bench_rust_accel.mjs" target="_blank" rel="noopener">benchmarks</a></td></tr>
+            <tr><td>Quality gates</td><td>418 offline tests (407 pass, 11 todo) in both Rust native and JS fallback modes, 4 Rust release tests + 0 clippy warnings, 80% c8 coverage floor, <code>tsc --noEmit</code>, ESLint, Prettier, CodeQL, gitleaks</td><td><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/actions/workflows/ci.yml" target="_blank" rel="noopener">CI workflow</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-<h2 id="quick-start">Quick start</h2>
-<h3>With Node.js 22.13+</h3>
-<pre><code>git clone https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy.git
+  <section id="showcase">
+    <div class="wrap">
+      <div class="section-kicker">Product Surfaces</div>
+      <h2>Dashboard &amp; IDE Integration</h2>
+      <div class="showcase-grid">
+        <figure><img src="images/dashboard.png" alt="Dashboard showing session health and usage" loading="lazy"><figcaption>Dashboard: account health and active usage</figcaption></figure>
+        <figure><img src="images/quota-popup.png" alt="Quota popup with reset times" loading="lazy"><figcaption>Quota inspector with model reset countdowns</figcaption></figure>
+        <figure><img src="images/model-switcher.png" alt="One-click model switcher" loading="lazy"><figcaption>One-click active model switching</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="quick-start">
+    <div class="wrap">
+      <div class="section-kicker">Deployment</div>
+      <h2>Quick start</h2>
+      <div class="quickstart-grid">
+        <div>
+          <h3>With Node.js 22.13+</h3>
+          <pre><code>git clone https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy.git
 cd Antigravity-Claude-Code-Proxy/Antigravity-Claude-Code-Proxy
 npm install
 export GOOGLE_OAUTH_CLIENT_SECRET="&lt;your OAuth client secret&gt;"
-npm run accounts:add          # Google sign-in in your browser
-npm start                     # proxy on http://localhost:8080</code></pre>
-<h3>With Docker</h3>
-<pre><code>docker build -t antigravity-claude-code-proxy \
+npm run accounts:add
+npm start</code></pre>
+        </div>
+        <div>
+          <h3>With Docker</h3>
+          <pre><code>docker build -t antigravity-claude-code-proxy \
   Antigravity-Claude-Code-Proxy
 docker run --rm -p 127.0.0.1:8080:8080 \
-  -v agp-data:/data antigravity-claude-code-proxy
-# accounts live in the volume at /data/accounts.json</code></pre>
-<h3>Point Claude Code at it</h3>
-<pre><code>export ANTHROPIC_BASE_URL="http://localhost:8080"
+  -v agp-data:/data antigravity-claude-code-proxy</code></pre>
+          <h3>Point Claude Code at it</h3>
+          <pre><code>export ANTHROPIC_BASE_URL="http://localhost:8080"
 export ANTHROPIC_API_KEY="antigravity-proxy"
-claude                        # Claude Code now goes through the proxy</code></pre>
+claude</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
 
-<h2 id="operations">Operations</h2>
-<div class="grid">
-<div class="card"><b><code>GET /livez</code></b><p>The process is up. Stays 200 while a shutdown drains.</p></div>
-<div class="card"><b><code>GET /readyz</code></b><p>At least one account can serve requests; 503 otherwise or while draining.</p></div>
-<div class="card"><b><code>GET /metrics</code></b><p>Prometheus text: requests, latency, upstream retries and account states.</p></div>
-</div>
-
-<h2 id="docs">Docs</h2>
-<div class="grid">
-<div class="card"><b><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/docs/QUICK_START.md">Quick start</a></b><p>The shortest path to a working setup.</p></div>
-<div class="card"><b><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/docs/STEP_BY_STEP_SETUP.md">Step-by-step setup</a></b><p>Every step, with checks along the way.</p></div>
-<div class="card"><b><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/docs/MULTI_GOOGLE_AI_ACCOUNTS_SETUP.md">Multiple accounts</a></b><p>Add more Google AI accounts for failover.</p></div>
-<div class="card"><b><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/SECURITY.md">Security</a></b><p>How credentials are stored and what never leaves your machine.</p></div>
-<div class="card"><b><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/CHANGELOG.md">Changelog</a></b><p>What changed in each release.</p></div>
-<div class="card"><b><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy#main-endpoints">API reference</a></b><p>Endpoints the proxy exposes.</p></div>
-</div>
-
+  <section id="operations">
+    <div class="wrap">
+      <div class="section-kicker">Observability</div>
+      <h2>Operations &amp; Documentation</h2>
+      <div class="grid" style="margin-bottom:16px;">
+        <div class="card"><b><code>GET /livez</code></b><p>Process liveness probe. Returns 200 while a shutdown drains in-flight streams.</p></div>
+        <div class="card"><b><code>GET /readyz</code></b><p>Readiness probe. Returns 200 when an account can serve requests; 503 otherwise or while draining.</p></div>
+        <div class="card"><b><code>GET /metrics</code></b><p>Prometheus exposition format for requests, latency histograms, retries, and account states.</p></div>
+      </div>
+      <div class="grid">
+        <div class="card"><b><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/docs/QUICK_START.md" target="_blank" rel="noopener">Quick start guide</a></b><p>Shortest path to a running local gateway.</p></div>
+        <div class="card"><b><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/docs/STEP_BY_STEP_SETUP.md" target="_blank" rel="noopener">Step-by-step setup</a></b><p>Full setup walkthrough with verification checks.</p></div>
+        <div class="card"><b><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/docs/MULTI_GOOGLE_AI_ACCOUNTS_SETUP.md" target="_blank" rel="noopener">Multiple accounts</a></b><p>Configure multi-account pooling and automatic rotation.</p></div>
+        <div class="card"><b><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/SECURITY.md" target="_blank" rel="noopener">Security model</a></b><p>Credential storage, CSP isolation, and redaction.</p></div>
+        <div class="card"><b><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a></b><p>Release history and protocol updates.</p></div>
+        <div class="card"><b><a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy#main-endpoints" target="_blank" rel="noopener">API reference</a></b><p>All exposed Anthropic and management endpoints.</p></div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer>
-<p>MIT licensed · <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy">GitHub</a> · <a href="https://buymeacoffee.com/muhib.karim">Support on Buy Me a Coffee</a></p>
-<p>Built on <a href="https://github.com/badrisnarayanan/antigravity-claude-proxy">antigravity-claude-proxy</a> by Badri Narayanan S (MIT). See <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy#upstream-and-what-this-fork-adds">what this fork adds</a>.</p>
-<div style="margin-top:12px"><a href="https://buymeacoffee.com/muhib.karim" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;background:#FFDD00;color:#0B1320;font-weight:700;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:13px;line-height:1.2;border:1px solid #E5C100"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg><span>Buy Me a Coffee</span></a></div>
-<!-- REPO_BADGES_BAR:START -->
-<div class="repo-badges-bar" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:14px auto 8px;width:100%">
-  <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/releases" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/github/downloads/muhib-karim/Antigravity-Claude-Code-Proxy/total?style=for-the-badge&color=22C55E&label=Total%20Downloads" alt="Total Downloads" style="height:26px"></a>
-  <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/releases/latest" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/github/v/release/muhib-karim/Antigravity-Claude-Code-Proxy?style=for-the-badge&color=F6B13E&label=Release" alt="Latest Release" style="height:26px"></a>
-  <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/stargazers" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/github/stars/muhib-karim/Antigravity-Claude-Code-Proxy?style=for-the-badge&color=FBBF24&label=Stars" alt="GitHub Stars" style="height:26px"></a>
-  <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/network/members" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/github/forks/muhib-karim/Antigravity-Claude-Code-Proxy?style=for-the-badge&color=38BDF8&label=Forks" alt="GitHub Forks" style="height:26px"></a>
-  <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/blob/main/LICENSE" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/github/license/muhib-karim/Antigravity-Claude-Code-Proxy?style=for-the-badge&color=A78BFA&label=License" alt="License" style="height:26px"></a>
-  <a href="https://buymeacoffee.com/muhib.karim" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=071222&labelColor=0B192E" alt="Buy Me a Coffee" style="height:26px"></a>
-</div>
-<!-- REPO_BADGES_BAR:END -->
+  <div class="wrap footer-inner">
+    <div>
+      <strong>Antigravity Claude Code Proxy</strong> · MIT License ·
+      Built on <a href="https://github.com/badrisnarayanan/antigravity-claude-proxy" target="_blank" rel="noopener">antigravity-claude-proxy</a> by Badri Narayanan S ·
+      Maintained by <a href="https://muhibkarim.me/" target="_blank" rel="noopener">Muhib Karim</a>
+    </div>
+    <div class="footer-links">
+      <a href="https://muhibkarim.me/" target="_blank" rel="noopener">muhibkarim.me</a>
+      <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://buymeacoffee.com/muhib.karim" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+    </div>
+  </div>
 </footer>
-</div>
 </body>
 </html>

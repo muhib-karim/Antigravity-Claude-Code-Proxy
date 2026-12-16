@@ -4,59 +4,48 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Antigravity Proxy</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
-        rel="stylesheet" />
+    <title>Antigravity Proxy — Gateway Console</title>
     <style>
         :root {
-            /* Dark Theme - OpenAI/Apple Style */
-            --bg-primary: #0a0a0a;
-            --bg-secondary: #171717;
-            --bg-tertiary: #262626;
-            --bg-hover: #333333;
+            color-scheme: dark;
+            --bg-primary: #0B0C0E;
+            --bg-recessed: #0E1014;
+            --bg-secondary: #121418;
+            --bg-tertiary: #191C22;
+            --bg-hover: #22262F;
 
-            --text-primary: #f5f5f5;
-            --text-secondary: #a3a3a3;
-            --text-muted: #737373;
+            --text-primary: #F3F4F6;
+            --text-secondary: #9CA3AF;
+            --text-muted: #6B7280;
 
-            --border-color: #262626;
-            --border-hover: #404040;
+            --border-color: #232730;
+            --border-hover: #313744;
 
-            --accent: #10a37f;
-            --accent-hover: #0d8a6a;
-            --accent-light: rgba(16, 163, 127, 0.15);
-            --accent-glow: rgba(16, 163, 127, 0.25);
+            --accent: #10B981;
+            --accent-hover: #34D399;
+            --accent-on: #051B14;
+            --accent-light: rgba(16, 185, 129, 0.12);
 
-            --success: #10b981;
-            --warning: #f59e0b;
-            --danger: #ef4444;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
 
-            --google-blue: #3b82f6;
-            --google-cyan: #06b6d4;
-            --perplexity-purple: #8b5cf6;
-
-            --radius: 12px;
-            --radius-lg: 16px;
-            --radius-sm: 8px;
-
-            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-            --shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
-            --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.5);
-            --shadow-hover: 0 20px 40px rgba(0, 0, 0, 0.6);
-
-            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            --radius: 8px;
+            --radius-lg: 10px;
+            --radius-sm: 6px;
+            --ease: cubic-bezier(0.23, 1, 0.32, 1);
+            --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
 
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
         }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-family: var(--sans);
             background: var(--bg-primary);
             color: var(--text-primary);
             min-height: 100vh;
@@ -66,18 +55,22 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        .material-symbols-rounded {
-            font-variation-settings:
-                'FILL' 0,
-                'wght' 400,
-                'GRAD' 0,
-                'opsz' 24;
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .icon {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+            display: inline-block;
             vertical-align: middle;
         }
 
         /* Sidebar */
         .sidebar {
-            width: 260px;
+            width: 248px;
             background: var(--bg-secondary);
             border-right: 1px solid var(--border-color);
             display: flex;
@@ -90,117 +83,125 @@
         }
 
         .sidebar-header {
-            padding: 1.25rem;
+            height: 56px;
+            padding: 0 16px;
             border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
         }
 
         .sidebar-logo {
             display: flex;
             align-items: center;
-            gap: 0.75rem;
+            gap: 10px;
             font-weight: 600;
-            font-size: 1rem;
+            font-size: 14px;
+            letter-spacing: -0.01em;
             color: var(--text-primary);
         }
 
         .sidebar-logo-icon {
-            width: 36px;
-            height: 36px;
-            background: var(--accent);
-            border-radius: 10px;
+            width: 28px;
+            height: 28px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-hover);
+            border-radius: var(--radius-sm);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 18px;
-            color: white;
+            color: var(--accent);
         }
 
         .sidebar-nav {
             flex: 1;
-            padding: 1rem 0.75rem;
+            padding: 12px 10px;
             overflow-y: auto;
         }
 
         .nav-section {
-            margin-bottom: 1.5rem;
+            margin-bottom: 20px;
         }
 
         .nav-section-title {
-            font-size: 0.7rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
+            font-size: 11.5px;
+            font-weight: 500;
             color: var(--text-muted);
-            padding: 0 0.75rem;
-            margin-bottom: 0.5rem;
+            padding: 0 10px;
+            margin-bottom: 6px;
         }
 
         .nav-item {
             display: flex;
             align-items: center;
-            gap: 0.6rem;
-            padding: 0.6rem 0.75rem;
+            gap: 10px;
+            padding: 7px 10px;
             border-radius: var(--radius-sm);
             color: var(--text-secondary);
             text-decoration: none;
-            font-size: 0.85rem;
+            font-size: 13.5px;
             font-weight: 500;
-            transition: var(--transition);
             cursor: pointer;
-            margin-bottom: 0.25rem;
+            margin-bottom: 2px;
+            border: 1px solid transparent;
+            transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
         }
 
         .nav-item:hover {
-            background: var(--bg-hover);
+            background: var(--bg-tertiary);
             color: var(--text-primary);
         }
 
         .nav-item.active {
-            background: var(--accent-light);
-            color: var(--accent);
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border-color: var(--border-hover);
+            box-shadow: inset 2px 0 0 var(--accent);
         }
-
-        .nav-icon {
-            font-size: 1.1rem;
-        }
+        .nav-item.active .icon { color: var(--text-primary); }
 
         .sidebar-footer {
-            padding: 1rem 0.75rem;
+            padding: 12px;
             border-top: 1px solid var(--border-color);
-            font-size: 0.75rem;
+            font-size: 12.5px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
         }
 
         .sidebar-footer a {
-            color: var(--text-muted);
+            color: var(--text-secondary);
             text-decoration: none;
             display: flex;
             align-items: center;
-            gap: 0.5rem;
-            padding: 0.5rem 0.75rem;
+            gap: 8px;
+            padding: 6px 8px;
             border-radius: var(--radius-sm);
-            transition: var(--transition);
+            transition: background-color 140ms var(--ease), color 140ms var(--ease);
         }
 
         .sidebar-footer a:hover {
-            background: var(--bg-hover);
+            background: var(--bg-tertiary);
             color: var(--text-primary);
         }
 
         /* Main */
         .main {
             flex: 1;
-            margin-left: 260px;
+            margin-left: 248px;
+            min-width: 0;
             min-height: 100vh;
             background: var(--bg-primary);
         }
 
         .header {
-            height: 64px;
+            min-height: 56px;
             border-bottom: 1px solid var(--border-color);
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            padding: 0 1.5rem;
+            gap: 12px;
+            padding: 10px 24px;
             background: var(--bg-secondary);
             position: sticky;
             top: 0;
@@ -209,110 +210,109 @@
 
         .header-title {
             font-weight: 600;
-            font-size: 1rem;
+            font-size: 14.5px;
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 8px;
             color: var(--text-primary);
         }
 
         .header-actions {
             display: flex;
-            gap: 0.75rem;
+            gap: 10px;
             align-items: center;
         }
 
+        .mobile-nav {
+            display: none;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .mobile-nav .nav-item {
+            flex: 0 0 auto;
+            margin-bottom: 0;
+            padding: 6px 10px;
+            font-size: 12.5px;
+        }
+
         .content {
-            padding: 1.5rem;
+            padding: 24px;
+            max-width: 1200px;
         }
 
         .page {
             display: none;
-            animation: fadeIn 0.2s ease;
         }
 
         .page.active {
             display: block;
+            animation: fadeIn 160ms var(--ease);
         }
 
         @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(5px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         /* Cards */
         .card {
             background: var(--bg-secondary);
             border: 1px solid var(--border-color);
-            border-radius: var(--radius-lg);
-            padding: 1.5rem;
-            margin-bottom: 1.5rem;
-            transition: var(--transition);
-        }
-
-        .card:hover {
-            border-color: var(--border-hover);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 16px;
         }
 
         .card-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 1rem;
+            gap: 12px;
+            margin-bottom: 14px;
         }
 
         .card-title {
             font-weight: 600;
-            font-size: 1rem;
+            font-size: 15px;
             color: var(--text-primary);
         }
 
         .card-description {
-            font-size: 0.8rem;
+            font-size: 13px;
             color: var(--text-muted);
-            margin-top: 0.25rem;
+            margin-top: 2px;
         }
 
         /* Stats */
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            gap: 1rem;
-            margin-bottom: 1.5rem;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
         }
 
         .stat-card {
             background: var(--bg-secondary);
             border: 1px solid var(--border-color);
             border-radius: var(--radius);
-            padding: 1.25rem;
+            padding: 16px;
             min-width: 140px;
-            transition: var(--transition);
-        }
-
-        .stat-card:hover {
-            border-color: var(--border-hover);
-            background: var(--bg-tertiary);
         }
 
         .stat-label {
-            font-size: 0.7rem;
+            font-size: 12px;
             color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 0.5rem;
+            margin-bottom: 6px;
         }
 
         .stat-value {
-            font-size: 2rem;
-            font-weight: 700;
+            font-family: var(--mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 26px;
+            font-weight: 600;
             color: var(--text-primary);
             line-height: 1.2;
         }
@@ -320,294 +320,238 @@
         .stat-indicator {
             display: inline-flex;
             align-items: center;
-            gap: 0.3rem;
-            font-size: 0.75rem;
-            margin-top: 0.5rem;
+            gap: 6px;
+            font-family: var(--mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 12px;
+            margin-top: 6px;
             font-weight: 500;
+            color: var(--text-secondary);
         }
 
-        .stat-indicator.success {
-            color: var(--success);
-        }
-
-        .stat-indicator.warning {
-            color: var(--warning);
-        }
-
-        .stat-indicator.danger {
-            color: var(--danger);
-        }
+        .stat-indicator.success { color: var(--success); }
+        .stat-indicator.warning { color: var(--warning); }
+        .stat-indicator.danger { color: var(--danger); }
 
         /* Buttons */
         .btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 0.4rem;
-            padding: 0.5rem 1rem;
+            gap: 6px;
+            padding: 7px 14px;
             border-radius: var(--radius-sm);
-            font-size: 0.85rem;
+            font-size: 13px;
             font-weight: 500;
             cursor: pointer;
-            transition: var(--transition);
             border: 1px solid transparent;
             font-family: inherit;
+            transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
         }
+        .btn:active:not(:disabled) { transform: scale(0.98); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
         .btn-primary {
             background: var(--accent);
-            color: white;
+            color: var(--accent-on);
+            font-weight: 600;
         }
-
-        .btn-primary:hover {
-            background: var(--accent-hover);
-        }
+        .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
 
         .btn-secondary {
             background: var(--bg-tertiary);
             color: var(--text-primary);
-            border-color: var(--border-color);
-        }
-
-        .btn-secondary:hover {
-            background: var(--bg-hover);
             border-color: var(--border-hover);
         }
+        .btn-secondary:hover:not(:disabled) { background: var(--bg-hover); }
 
         .btn-ghost {
             background: transparent;
             color: var(--text-secondary);
+            border-color: transparent;
         }
+        .btn-ghost:hover:not(:disabled) { background: var(--bg-tertiary); color: var(--text-primary); }
 
-        .btn-ghost:hover {
-            background: var(--bg-tertiary);
-            color: var(--text-primary);
-        }
-
-        .btn-sm {
-            padding: 0.35rem 0.65rem;
-            font-size: 0.8rem;
-        }
+        .btn-sm { padding: 5px 10px; font-size: 12.5px; }
 
         /* Account cards */
         .accounts-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 1rem;
+            gap: 12px;
         }
 
         .account-card {
-            background: var(--bg-tertiary);
+            background: var(--bg-recessed);
             border: 1px solid var(--border-color);
             border-radius: var(--radius);
             overflow: hidden;
             cursor: pointer;
-            transition: var(--transition);
+            transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
         }
 
         .account-card:hover {
             border-color: var(--border-hover);
-            background: var(--bg-hover);
+            background: var(--bg-tertiary);
         }
 
         .account-card.selected {
             border-color: var(--accent);
-            box-shadow: 0 0 0 1px var(--accent-light);
         }
 
         .account-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 1rem;
-            border-bottom: 1px solid var(--border-color);
+            padding: 12px 14px;
+            gap: 8px;
         }
 
         .account-info {
             display: flex;
             align-items: center;
-            gap: 0.75rem;
+            gap: 10px;
+            min-width: 0;
         }
 
         .account-avatar {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-hover);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.8rem;
+            font-family: var(--mono);
+            font-size: 12.5px;
             font-weight: 600;
-            color: white;
+            color: var(--text-primary);
+            flex-shrink: 0;
         }
 
-        .account-avatar.google {
-            background: linear-gradient(135deg, #3b82f6, #06b6d4);
-        }
-
-        .account-avatar.perplexity {
-            background: linear-gradient(135deg, #8b5cf6, #a855f7);
-        }
+        .account-avatar.google { color: var(--text-primary); }
+        .account-avatar.perplexity { color: var(--accent-hover); border-color: rgba(16, 185, 129, 0.35); }
 
         .account-email {
             font-weight: 500;
-            font-size: 0.9rem;
+            font-size: 13.5px;
             color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
-        .account-type {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-        }
+        .account-type { font-size: 12px; color: var(--text-muted); }
 
         .badge {
             display: inline-flex;
             align-items: center;
-            padding: 0.2rem 0.5rem;
-            border-radius: 9999px;
-            font-size: 0.65rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: 500;
+            border: 1px solid transparent;
         }
 
         .badge-success {
-            background: rgba(16, 185, 129, 0.15);
-            color: var(--success);
+            background: var(--accent-light);
+            color: var(--accent-hover);
+            border-color: rgba(16, 185, 129, 0.25);
         }
 
         .badge-warning {
-            background: rgba(245, 158, 11, 0.15);
+            background: rgba(245, 158, 11, 0.12);
             color: var(--warning);
+            border-color: rgba(245, 158, 11, 0.28);
         }
 
         .badge-danger {
-            background: rgba(239, 68, 68, 0.15);
+            background: rgba(239, 68, 68, 0.12);
             color: var(--danger);
+            border-color: rgba(239, 68, 68, 0.28);
         }
 
         .account-body {
-            padding: 1rem;
-            font-size: 0.8rem;
+            padding: 10px 14px;
+            border-top: 1px solid var(--border-color);
+            font-size: 12.5px;
             color: var(--text-muted);
         }
 
         /* Quota bars */
-        .quota-item {
-            margin-bottom: 0.75rem;
-        }
-
+        .quota-item { margin-bottom: 12px; }
         .quota-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 0.4rem;
+            margin-bottom: 6px;
+            gap: 8px;
         }
-
         .quota-label {
-            font-size: 0.8rem;
-            color: var(--text-secondary);
+            font-size: 13px;
+            color: var(--text-primary);
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 6px;
         }
-
         .quota-value {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            font-weight: 500;
+            font-family: var(--mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 12px;
+            color: var(--text-primary);
         }
-
         .quota-bar {
-            height: 8px;
+            height: 6px;
             background: var(--bg-tertiary);
-            border-radius: 4px;
+            border-radius: 3px;
             overflow: hidden;
         }
-
         .quota-fill {
             height: 100%;
-            border-radius: 4px;
-            transition: width 0.3s ease;
+            border-radius: 3px;
+            transition: width 220ms var(--ease);
         }
+        .quota-fill.high { background: var(--success); }
+        .quota-fill.medium { background: var(--warning); }
+        .quota-fill.low { background: var(--danger); }
 
-        .quota-fill.high {
-            background: var(--success);
-        }
-
-        .quota-fill.medium {
-            background: var(--warning);
-        }
-
-        .quota-fill.low {
-            background: var(--danger);
-        }
-
-        .btn-delete {
+        .btn-delete, .copy-btn {
             background: none;
             border: none;
-            color: var(--text-muted);
+            color: var(--text-secondary);
             cursor: pointer;
-            padding: 0.35rem;
-            font-size: 0.85rem;
-            border-radius: var(--radius-sm);
-            transition: var(--transition);
-        }
-
-        .btn-delete:hover {
-            background: rgba(239, 68, 68, 0.15);
-            color: var(--danger);
-        }
-
-        .copy-btn {
-            background: none;
-            border: none;
-            color: var(--text-muted);
-            cursor: pointer;
-            padding: 0.15rem;
+            padding: 4px;
             border-radius: 4px;
-            font-size: 0.75rem;
-            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 140ms var(--ease), background-color 140ms var(--ease);
         }
+        .btn-delete:hover { background: rgba(239, 68, 68, 0.14); color: var(--danger); }
+        .copy-btn:hover { color: var(--accent-hover); background: var(--bg-tertiary); }
 
-        .copy-btn:hover {
-            color: var(--accent);
-        }
-
-        /* Models table */
-        .models-table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .models-table th,
-        .models-table td {
-            padding: 0.75rem 1rem;
+        /* Models & Sessions Table */
+        .models-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+        .models-table th, .models-table td {
+            padding: 10px 12px;
             text-align: left;
             border-bottom: 1px solid var(--border-color);
-            font-size: 0.85rem;
+            font-size: 13px;
         }
-
         .models-table th {
-            font-weight: 600;
-            font-size: 0.7rem;
-            text-transform: uppercase;
+            font-family: var(--mono);
+            font-weight: 500;
+            font-size: 11.5px;
             color: var(--text-muted);
-            letter-spacing: 0.05em;
-            background: var(--bg-tertiary);
+            background: var(--bg-recessed);
         }
-
-        .models-table tbody tr {
-            transition: var(--transition);
-        }
-
-        .models-table tbody tr:hover {
-            background: var(--bg-tertiary);
-        }
-
+        .models-table tbody tr:hover { background: var(--bg-tertiary); }
+        .models-table tr:last-child td { border-bottom: 0; }
         .model-id {
-            font-family: 'SF Mono', Monaco, 'Consolas', monospace;
-            font-size: 0.8rem;
+            font-family: var(--mono);
+            font-size: 12.5px;
             font-weight: 500;
             color: var(--text-primary);
         }
@@ -617,405 +561,327 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 0.75rem 1rem;
+            padding: 11px 14px;
             border-bottom: 1px solid var(--border-color);
-            transition: var(--transition);
         }
-
-        .health-item:hover {
-            background: var(--bg-tertiary);
-        }
-
-        .health-item:last-child {
-            border-bottom: none;
-        }
-
+        .health-item:hover { background: var(--bg-tertiary); }
+        .health-item:last-child { border-bottom: none; }
         .health-label {
-            font-size: 0.9rem;
+            font-size: 13.5px;
             font-weight: 500;
             color: var(--text-primary);
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 8px;
         }
-
         .health-value {
-            font-size: 0.9rem;
-            font-weight: 600;
+            font-family: var(--mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 13px;
+            font-weight: 500;
             color: var(--text-primary);
         }
-
         .health-dot {
-            width: 8px;
-            height: 8px;
+            width: 7px;
+            height: 7px;
             border-radius: 50%;
             display: inline-block;
-            margin-right: 0.35rem;
         }
-
-        .health-dot.ok {
-            background: var(--success);
-            box-shadow: 0 0 8px var(--success);
-        }
-
-        .health-dot.error {
-            background: var(--danger);
-            box-shadow: 0 0 8px var(--danger);
-        }
+        .health-dot.ok { background: var(--success); }
+        .health-dot.error { background: var(--danger); }
 
         /* Modal */
         .modal-overlay {
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.7);
-            backdrop-filter: blur(4px);
+            background: rgba(5, 6, 8, 0.78);
             z-index: 100;
             align-items: center;
             justify-content: center;
+            padding: 16px;
         }
-
-        .modal-overlay.show {
-            display: flex;
-            animation: fadeIn 0.2s ease;
-        }
-
+        .modal-overlay.show { display: flex; }
         .modal {
             background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
+            border: 1px solid var(--border-hover);
             border-radius: var(--radius-lg);
-            padding: 1.5rem;
-            max-width: 450px;
-            width: 90%;
+            padding: 20px;
+            max-width: 440px;
+            width: 100%;
             max-height: 85vh;
             overflow-y: auto;
         }
-
         .modal-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 1rem;
+            margin-bottom: 14px;
         }
-
-        .modal-title {
-            font-weight: 600;
-            font-size: 1rem;
-            color: var(--text-primary);
-        }
-
+        .modal-title { font-weight: 600; font-size: 15px; color: var(--text-primary); }
         .modal-close {
             background: none;
             border: none;
             color: var(--text-muted);
             cursor: pointer;
-            font-size: 1.5rem;
+            font-size: 20px;
             line-height: 1;
-            padding: 0.25rem;
+            padding: 4px 8px;
             border-radius: var(--radius-sm);
-            transition: var(--transition);
         }
+        .modal-close:hover { background: var(--bg-tertiary); color: var(--text-primary); }
 
-        .modal-close:hover {
-            background: var(--bg-tertiary);
-            color: var(--text-primary);
-        }
-
-        .form-group {
-            margin-bottom: 1rem;
-        }
-
-        .form-label {
-            display: block;
-            font-size: 0.85rem;
-            font-weight: 500;
-            margin-bottom: 0.4rem;
-            color: var(--text-primary);
-        }
-
+        .form-group { margin-bottom: 14px; }
+        .form-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--text-primary); }
         .form-input {
             width: 100%;
-            padding: 0.6rem 0.75rem;
-            background: var(--bg-tertiary);
+            padding: 8px 12px;
+            background: var(--bg-recessed);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-sm);
             color: var(--text-primary);
-            font-size: 0.9rem;
-            transition: var(--transition);
+            font-size: 13.5px;
+            font-family: inherit;
         }
-
-        .form-input:focus {
-            outline: none;
-            border-color: var(--accent);
-        }
-
-        .form-input::placeholder {
-            color: var(--text-muted);
-        }
+        .form-input:focus { outline: none; border-color: var(--accent); }
+        .form-input::placeholder { color: var(--text-muted); }
 
         .steps {
-            background: var(--bg-tertiary);
+            background: var(--bg-recessed);
+            border: 1px solid var(--border-color);
             border-radius: var(--radius);
-            padding: 1rem;
-            margin: 1rem 0;
+            padding: 14px;
+            margin: 14px 0;
         }
-
-        .step {
-            display: flex;
-            gap: 0.75rem;
-            margin-bottom: 0.75rem;
-        }
-
-        .step:last-child {
-            margin-bottom: 0;
-        }
-
+        .step { display: flex; gap: 10px; margin-bottom: 10px; }
+        .step:last-child { margin-bottom: 0; }
         .step-number {
             width: 20px;
             height: 20px;
             border-radius: 50%;
-            background: var(--accent);
-            color: white;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-hover);
+            color: var(--accent-hover);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.7rem;
+            font-family: var(--mono);
+            font-size: 11px;
             font-weight: 600;
             flex-shrink: 0;
         }
-
-        .step-text {
-            font-size: 0.85rem;
-            color: var(--text-secondary);
-            line-height: 1.5;
-            padding-top: 0.1rem;
-        }
+        .step-text { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
 
         .toast {
             position: fixed;
-            bottom: 1.5rem;
-            right: 1.5rem;
+            bottom: 20px;
+            right: 20px;
             background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
-            padding: 0.75rem 1rem;
-            border-radius: var(--radius);
-            font-size: 0.9rem;
+            border: 1px solid var(--border-hover);
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
             opacity: 0;
-            transform: translateY(10px);
-            transition: all 0.2s ease;
+            transform: translateY(8px);
+            pointer-events: none;
+            transition: opacity 160ms var(--ease), transform 160ms var(--ease);
             z-index: 200;
-            max-width: 320px;
+            max-width: 340px;
         }
-
-        .toast.show {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .toast.success {
-            border-left: 3px solid var(--success);
-        }
-
-        .toast.error {
-            border-left: 3px solid var(--danger);
-        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { border-left: 3px solid var(--success); }
+        .toast.error { border-left: 3px solid var(--danger); }
 
         code {
-            background: var(--bg-tertiary);
-            padding: 0.1rem 0.35rem;
+            background: var(--bg-recessed);
+            border: 1px solid var(--border-color);
+            padding: 1px 5px;
             border-radius: 4px;
-            font-size: 0.8rem;
-            font-family: 'SF Mono', Monaco, monospace;
-            color: var(--accent);
-        }
-
-        /* Account detail */
-        .account-detail {
-            margin-top: 1.5rem;
-        }
-
-        .account-detail-header {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            margin-bottom: 1.25rem;
-            padding-bottom: 1rem;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        .account-detail-avatar {
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.1rem;
-            font-weight: 600;
-            color: white;
-        }
-
-        .account-detail-name {
-            font-weight: 600;
-            font-size: 1rem;
+            font-size: 12px;
+            font-family: var(--mono);
             color: var(--text-primary);
         }
 
-        .account-detail-type {
-            font-size: 0.8rem;
-            color: var(--text-muted);
+        .account-detail { margin-top: 16px; }
+        .account-detail-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-color);
         }
+        .account-detail-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-hover);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--mono);
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .account-detail-name { font-weight: 600; font-size: 14.5px; color: var(--text-primary); }
+        .account-detail-type { font-size: 12.5px; color: var(--text-muted); }
 
         /* Model Switcher */
         .model-switcher {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
-            background: var(--bg-tertiary);
-            padding: 0.35rem 0.75rem;
+            gap: 8px;
+            background: var(--bg-recessed);
+            padding: 4px 10px;
             border-radius: var(--radius-sm);
             border: 1px solid var(--border-color);
+            max-width: 100%;
         }
-
-        .model-switcher-label {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            font-weight: 500;
-        }
-
+        .model-switcher-label { font-size: 12px; color: var(--text-muted); font-weight: 500; white-space: nowrap; }
         .model-switcher select {
-            background: transparent;
+            background: var(--bg-secondary);
             color: var(--text-primary);
             border: 1px solid var(--border-color);
             border-radius: 4px;
-            padding: 0.3rem 0.5rem;
-            font-size: 0.8rem;
+            padding: 4px 8px;
+            font-size: 12.5px;
+            font-family: var(--mono);
             cursor: pointer;
-            transition: var(--transition);
+            max-width: 240px;
         }
-
-        .model-switcher select:hover {
-            border-color: var(--border-hover);
-        }
-
-        .model-switcher select:focus {
-            outline: none;
-            border-color: var(--accent);
-        }
-
+        .model-switcher select:hover { border-color: var(--border-hover); }
+        .model-switcher select:focus { outline: none; border-color: var(--accent); }
         #model-status {
-            font-size: 0.75rem;
+            font-family: var(--mono);
+            font-size: 11.5px;
+            font-weight: 500;
             color: var(--success);
+            background: var(--accent-light);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            padding: 2px 7px;
+            border-radius: 4px;
         }
 
         .reload-help-btn {
-            background: var(--bg-hover);
+            background: var(--bg-tertiary);
             color: var(--text-secondary);
             border: 1px solid var(--border-color);
             border-radius: 4px;
-            padding: 0.25rem 0.5rem;
-            font-size: 0.7rem;
+            padding: 4px 8px;
+            font-size: 11.5px;
             cursor: pointer;
-            transition: var(--transition);
+            font-family: inherit;
             font-weight: 500;
+            white-space: nowrap;
+        }
+        .reload-help-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+        .info-list {
+            margin-left: 18px;
+            color: var(--text-secondary);
+            font-size: 13.5px;
+            line-height: 1.65;
+        }
+        .info-list li { margin-bottom: 4px; }
+        .info-callout {
+            background: rgba(245, 158, 11, 0.1);
+            border-left: 3px solid var(--warning);
+            padding: 6px 10px;
+            border-radius: 4px;
+            margin: 6px 0;
         }
 
-        .reload-help-btn:hover {
-            background: var(--bg-tertiary);
-            color: var(--text-primary);
+        @media (max-width: 900px) {
+            .sidebar { display: none; }
+            .main { margin-left: 0; }
+            .mobile-nav { display: flex; }
+            .header { padding: 10px 16px; }
+            .content { padding: 16px; }
+            .model-switcher { width: 100%; flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
+            .model-switcher-label { margin-right: auto; }
+            .model-switcher select { order: 3; flex: 1 1 100%; max-width: 100%; width: 100%; min-width: 0; }
         }
-
-        /* Responsive */
-        @media (max-width: 768px) {
-            .sidebar {
-                display: none;
-            }
-
-            .main {
-                margin-left: 0;
-            }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition: none !important; animation: none !important; }
         }
     </style>
 </head>
 
 <body>
-    <!-- Sidebar -->
     <aside class="sidebar">
         <div class="sidebar-header">
             <div class="sidebar-logo">
-                <div class="sidebar-logo-icon">
-                    <span class="material-symbols-rounded" style="font-size: 16px; color: white;">bolt</span>
+                <div class="sidebar-logo-icon" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
                 </div>
                 <span>Antigravity Proxy</span>
             </div>
         </div>
-        <nav class="sidebar-nav">
+        <nav class="sidebar-nav" aria-label="Dashboard sections">
             <div class="nav-section">
-                <div class="nav-section-title">Dashboard</div>
+                <div class="nav-section-title">Gateway</div>
                 <a class="nav-item active" data-page="overview">
-                    <span class="material-symbols-rounded nav-icon">dashboard</span> Overview
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                    Overview
                 </a>
             </div>
             <div class="nav-section">
-                <div class="nav-section-title">Pages</div>
+                <div class="nav-section-title">Operations</div>
                 <a class="nav-item" data-page="health">
-                    <span class="material-symbols-rounded nav-icon">monitor_heart</span> Health Status
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    Health Status
                 </a>
                 <a class="nav-item" data-page="models">
-                    <span class="material-symbols-rounded nav-icon">smart_toy</span> Available Models
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+                    Available Models
                 </a>
                 <a class="nav-item" data-page="usage">
-                    <span class="material-symbols-rounded nav-icon">cloud</span> Google Usage
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+                    Google Usage
                 </a>
                 <a class="nav-item" data-page="perplexity">
-                    <span class="material-symbols-rounded nav-icon">travel_explore</span> Perplexity Usage
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    Perplexity Usage
                 </a>
                 <a class="nav-item" data-page="sessions">
-                    <span class="material-symbols-rounded nav-icon">device_hub</span> Sessions
-                </a>
-            </div>
-            <div class="nav-section">
-                <div class="nav-section-title">Links</div>
-                <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy" target="_blank" class="nav-item">
-                    <span class="material-symbols-rounded nav-icon">code</span> GitHub
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                    Sessions
                 </a>
             </div>
         </nav>
         <div class="sidebar-footer">
-            <a href="https://buymeacoffee.com/muhib.karim" target="_blank">
-                <span class="material-symbols-rounded nav-icon"
-                    style="vertical-align:middle;margin-right:4px;">coffee</span> Support
-            </a>
+            <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy" target="_blank" rel="noopener">GitHub Repository</a>
+            <a href="https://muhibkarim.me/" target="_blank" rel="noopener">muhibkarim.me</a>
+            <a href="https://buymeacoffee.com/muhib.karim" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
         </div>
     </aside>
 
-    <!-- Main Content -->
     <main class="main">
         <header class="header">
-            <span class="header-title" id="page-title"><span class="material-symbols-rounded nav-icon"
-                    style="vertical-align:middle;margin-right:8px;">dashboard</span> Overview</span>
+            <span class="header-title" id="page-title">Overview</span>
 
-            <!-- Model Switcher -->
             <div class="model-switcher">
-                <span class="model-switcher-label">🧠 Active Model:</span>
+                <label class="model-switcher-label" for="model-select">Active Model</label>
                 <select id="model-select" onchange="switchModel(this.value)">
-                    <optgroup label="🎭 Claude (Agentic Coding)">
+                    <optgroup label="Claude (Agentic Coding)">
                         <option value="claude-opus-4-5-thinking">claude-opus-4-5-thinking</option>
                         <option value="claude-sonnet-4-5-thinking">claude-sonnet-4-5-thinking</option>
                         <option value="pplx-claude-opus">pplx-claude-opus (via Perplexity)</option>
                     </optgroup>
-                    <optgroup label="💎 Gemini 3 (Agentic)">
-                        <option value="gemini-3-pro-high">gemini-3-pro-high (most powerful)</option>
-                        <option value="gemini-3-flash">gemini-3-flash (fast)</option>
+                    <optgroup label="Gemini 3 (Agentic)">
+                        <option value="gemini-3-pro-high">gemini-3-pro-high</option>
+                        <option value="gemini-3-flash">gemini-3-flash</option>
                     </optgroup>
-                    <optgroup label="✨ Gemini 2.5">
+                    <optgroup label="Gemini 2.5">
                         <option value="gemini-2.5-flash-thinking">gemini-2.5-flash-thinking</option>
                         <option value="gemini-2.5-flash">gemini-2.5-flash</option>
                     </optgroup>
-                    <optgroup label="🤖 GPT">
+                    <optgroup label="GPT">
                         <option value="pplx-gpt51">pplx-gpt51 (OpenAI GPT)</option>
                     </optgroup>
-                    <optgroup label="🌐 Other Models (Chat Only)">
+                    <optgroup label="Other Models (Chat Only)">
                         <option value="pplx-grok">pplx-grok (xAI Grok)</option>
                         <option value="pplx-kimi">pplx-kimi (Moonshot)</option>
                         <option value="sonar">sonar (web search)</option>
@@ -1023,94 +889,84 @@
                         <option value="perplexity-auto">perplexity-auto</option>
                     </optgroup>
                 </select>
-                <span id="model-status">✓</span>
-                <button class="reload-help-btn" onclick="showReloadHelp()"
-                    title="After changing model, reload Antigravity to see it in extension dropdown">
-                    ⟳ Reload Help
-                </button>
+                <span id="model-status">OK</span>
+                <button class="reload-help-btn" type="button" onclick="showReloadHelp()" title="After changing model, reload Antigravity to see it in extension dropdown">Reload Help</button>
             </div>
 
             <div class="header-actions">
-                <span id="last-updated" style="font-size: 0.75rem; color: var(--text-muted);"></span>
-                <button class="btn btn-secondary btn-sm" onclick="fetchAllData()">↻ Refresh</button>
+                <span id="last-updated" style="font-family:var(--mono);font-size:12px;color:var(--text-muted);"></span>
+                <button class="btn btn-secondary btn-sm" type="button" onclick="fetchAllData()">Refresh</button>
             </div>
         </header>
+
+        <nav class="mobile-nav" aria-label="Mobile sections">
+            <a class="nav-item active" data-page="overview">Overview</a>
+            <a class="nav-item" data-page="health">Health</a>
+            <a class="nav-item" data-page="models">Models</a>
+            <a class="nav-item" data-page="usage">Google</a>
+            <a class="nav-item" data-page="perplexity">Perplexity</a>
+            <a class="nav-item" data-page="sessions">Sessions</a>
+        </nav>
 
         <div class="content">
             <!-- Overview Page -->
             <div id="page-overview" class="page active">
                 <div class="stats-grid">
                     <div class="stat-card">
-                        <div class="stat-label">Status</div>
-                        <div class="stat-value" id="proxy-status" style="color: var(--success);">●</div>
-                        <div class="stat-indicator success" id="status-text">Online</div>
+                        <div class="stat-label">Proxy Status</div>
+                        <div class="stat-value" id="proxy-status" style="color:var(--success);font-size:20px;">ONLINE</div>
+                        <div class="stat-indicator success" id="status-text">Listening on :8080</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-label">Google AI</div>
                         <div class="stat-value" id="google-count">-</div>
-                        <div class="stat-indicator success">Accounts</div>
+                        <div class="stat-indicator">Configured accounts</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-label">Perplexity</div>
                         <div class="stat-value" id="pplx-count">-</div>
-                        <div class="stat-indicator success">Accounts</div>
+                        <div class="stat-indicator">Configured sessions</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-label">Models</div>
                         <div class="stat-value" id="models-count">-</div>
-                        <div class="stat-indicator success">Available</div>
+                        <div class="stat-indicator">Routable endpoints</div>
                     </div>
                 </div>
 
-                <!-- How Model Switching Works -->
-                <div class="card"
-                    style="background: linear-gradient(135deg, var(--bg-secondary), var(--bg-tertiary)); border-color: var(--accent-light);">
+                <div class="card">
                     <div class="card-header">
                         <div>
-                            <div class="card-title" style="display: flex; align-items: center; gap: 0.5rem;">
-                                <span class="material-symbols-rounded" style="color: var(--accent);">info</span>
-                                How Model Switching Works
-                            </div>
+                            <div class="card-title">How Model Switching Works</div>
+                            <div class="card-description">Routing behavior for Claude Code CLI and IDE extensions</div>
                         </div>
                     </div>
-                    <div style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
-                        <p style="margin-bottom: 0.75rem;"><strong style="color: var(--text-primary);">Claude Code UI
-                                has fixed model names:</strong></p>
-                        <ul style="margin-left: 1.25rem; margin-bottom: 1rem;">
-                            <li><strong>Default</strong> → Sonnet (your Custom model selection)</li>
-                            <li><strong>Opus</strong> → Claude Opus 4.5 Thinking</li>
-                            <li><strong>Haiku</strong> → Gemini 3 Flash (fast agentic)</li>
-                            <li><strong>Custom model</strong> → Whatever you select here or in the status bar</li>
-                        </ul>
-                        <p style="margin-bottom: 0.5rem;"><strong style="color: var(--text-primary);">Key
-                                points:</strong></p>
-                        <ul style="margin-left: 1.25rem;">
-                            <li>Use the <strong>model switcher</strong> (above) or <strong>status bar</strong> to change
-                                the Custom model</li>
-                            <li>Model changes take effect <strong>immediately</strong> in the same conversation</li>
-                            <li
-                                style="background: rgba(245, 158, 11, 0.2); padding: 0.3rem 0.5rem; border-radius: 4px; border-left: 3px solid var(--warning);">
-                                <strong style="color: var(--warning);">Note:</strong> The Claude Code UI name may not
-                                update, but the proxy routes to your selected model
-                            </li>
-                            <li>You can also use <code
-                                    style="background: var(--bg-hover); padding: 0.1rem 0.4rem; border-radius: 4px;">/model flash</code>
-                                in Claude Code <strong style="color: var(--warning);">(CLI only, not extension)</strong>
-                                to switch</li>
-                        </ul>
+                    <p style="margin-bottom:8px;font-size:13.5px;"><strong>Claude Code UI aliases:</strong></p>
+                    <ul class="info-list" style="margin-bottom:12px;">
+                        <li><strong>Default</strong> routes to Sonnet (or your active Custom model override)</li>
+                        <li><strong>Opus</strong> routes to Claude Opus 4.5 Thinking</li>
+                        <li><strong>Haiku</strong> routes to Gemini 3 Flash (fast agentic)</li>
+                        <li><strong>Custom model</strong> routes to whatever you select above or in the status bar</li>
+                    </ul>
+                    <ul class="info-list">
+                        <li>Model switches take effect immediately on the next request in the same conversation</li>
+                        <li>In the CLI, run <code>/model flash</code> to switch per terminal session.</li>
+                    </ul>
+                    <div class="info-callout" style="margin-top:10px;font-size:13px;color:var(--text-secondary);">
+                        <strong style="color:var(--warning);">Extension Note:</strong> The Claude Code extension label may remain cached until reload, while the proxy routes to your newly selected model.
                     </div>
                 </div>
 
-                <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
-                    <button class="btn btn-primary" onclick="addGoogleAccountDirect()">+ Google AI Account</button>
-                    <button class="btn btn-secondary" id="pplx-btn" onclick="startPerplexityLogin()">+ Perplexity
-                        Account</button>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+                    <button class="btn btn-primary" type="button" onclick="addGoogleAccountDirect()">+ Google AI Account</button>
+                    <button class="btn btn-secondary" type="button" id="pplx-btn" onclick="startPerplexityLogin()">+ Perplexity Account</button>
                 </div>
+
                 <div class="card">
                     <div class="card-header">
                         <div>
                             <div class="card-title">Connected Accounts</div>
-                            <div class="card-description">Click an account to view usage details</div>
+                            <div class="card-description">Select an account to inspect per-model quota limits</div>
                         </div>
                     </div>
                     <div id="overview-accounts" class="accounts-grid"></div>
@@ -1133,11 +989,10 @@
                     <div class="card-header">
                         <div>
                             <div class="card-title">Available Models</div>
-                            <div class="card-description">All models you can use with <code>/model <name></code>
-                            </div>
+                            <div class="card-description">Use <code>/model &lt;name&gt;</code> in Claude Code CLI</div>
                         </div>
                     </div>
-                    <div style="overflow-x: auto;">
+                    <div style="overflow-x:auto;">
                         <table class="models-table">
                             <thead>
                                 <tr>
@@ -1145,7 +1000,7 @@
                                     <th>Provider</th>
                                     <th>Description</th>
                                     <th>Uses</th>
-                                    <th>Action</th>
+                                    <th>Copy</th>
                                 </tr>
                             </thead>
                             <tbody id="models-tbody"></tbody>
@@ -1160,12 +1015,12 @@
                     <div class="card-header">
                         <div>
                             <div class="card-title">Usage Limits</div>
-                            <div class="card-description">Select an account to view model usage</div>
+                            <div class="card-description">Select a Google AI account to inspect remaining quota</div>
                         </div>
                     </div>
                     <div id="usage-accounts" class="accounts-grid"></div>
                 </div>
-                <div id="usage-detail" class="account-detail" style="display: none;">
+                <div id="usage-detail" class="account-detail" style="display:none;">
                     <div class="card">
                         <div class="account-detail-header">
                             <div id="detail-avatar" class="account-detail-avatar google"></div>
@@ -1181,78 +1036,66 @@
 
             <!-- Perplexity Page -->
             <div id="page-perplexity" class="page">
-                <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
-                    <button class="btn btn-primary" id="pplx-add-btn" onclick="startPerplexityLogin()">+ Add
-                        Account</button>
-                    <button class="btn btn-secondary" onclick="openPerplexityModal()">Paste Token</button>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+                    <button class="btn btn-primary" type="button" id="pplx-add-btn" onclick="startPerplexityLogin()">+ Add Account</button>
+                    <button class="btn btn-secondary" type="button" onclick="openPerplexityModal()">Paste Token</button>
                 </div>
                 <div class="card">
                     <div class="card-header">
                         <div>
                             <div class="card-title">Perplexity Pro Accounts</div>
-                            <div class="card-description">Session-based access to Perplexity Pro models</div>
+                            <div class="card-description">Session-backed access to Perplexity Pro models</div>
                         </div>
                     </div>
                     <div id="pplx-accounts"></div>
                 </div>
             </div>
-        </div>
 
-        <!-- Sessions Page -->
-        <div id="page-sessions" class="page">
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-label">Active Sessions</div>
-                    <div class="stat-value" id="sessions-count">-</div>
-                    <div class="stat-indicator success">Windows/Terminals</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-label">Global Model</div>
-                    <div class="stat-value" id="global-model-display" style="font-size: 1rem;">-</div>
-                    <div class="stat-indicator">Fallback for new sessions</div>
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="card-header">
-                    <div>
-                        <div class="card-title">Session Tracking</div>
-                        <div class="card-description">Each Antigravity window and CLI terminal has its own session with
-                            model persistence</div>
+            <!-- Sessions Page -->
+            <div id="page-sessions" class="page">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Active Sessions</div>
+                        <div class="stat-value" id="sessions-count">-</div>
+                        <div class="stat-indicator">Windows / Terminals</div>
                     </div>
-                    <button class="btn btn-secondary btn-sm" onclick="loadSessions()">
-                        <span class="material-symbols-rounded" style="font-size: 16px;">refresh</span> Refresh
-                    </button>
-                </div>
-                <div style="overflow-x: auto;">
-                    <table class="models-table">
-                        <thead>
-                            <tr>
-                                <th>Session ID</th>
-                                <th>Name</th>
-                                <th>Model</th>
-                                <th>Last Used</th>
-                                <th>Created</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-                        <tbody id="sessions-tbody"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div class="card" style="background: var(--bg-secondary); border-left: 3px solid var(--success);">
-                <div style="display: flex; align-items: center; gap: 0.75rem;">
-                    <span class="material-symbols-rounded"
-                        style="color: var(--success); font-size: 1.5rem;">check_circle</span>
-                    <div>
-                        <div style="font-weight: 600; color: var(--text-primary);">Auto-Session Enabled</div>
-                        <div style="font-size: 0.85rem; color: var(--text-muted);">Each Antigravity window and CLI
-                            terminal automatically gets its own session. Models persist per-session.</div>
+                    <div class="stat-card">
+                        <div class="stat-label">Global Model</div>
+                        <div class="stat-value" id="global-model-display" style="font-size:15px;">-</div>
+                        <div class="stat-indicator">Default for new sessions</div>
                     </div>
                 </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Session Tracking</div>
+                            <div class="card-description">Each IDE window and CLI terminal maintains an isolated session model binding</div>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" type="button" onclick="loadSessions()">Refresh</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="models-table">
+                            <thead>
+                                <tr>
+                                    <th>Session ID</th>
+                                    <th>Name</th>
+                                    <th>Model</th>
+                                    <th>Last Used</th>
+                                    <th>Created</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sessions-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card" style="border-left:3px solid var(--success);">
+                    <div style="font-weight:600;color:var(--text-primary);margin-bottom:4px;">Auto-Session Enabled</div>
+                    <div style="font-size:13px;color:var(--text-muted);">Each Antigravity window and CLI terminal receives its own session automatically so model overrides do not collide.</div>
+                </div>
             </div>
-        </div>
         </div>
     </main>
 
@@ -1261,29 +1104,17 @@
         <div class="modal">
             <div class="modal-header">
                 <div class="modal-title">Add Google AI Account</div>
-                <button class="modal-close" onclick="closeModal('google-modal')">×</button>
+                <button class="modal-close" type="button" onclick="closeModal('google-modal')" aria-label="Close">×</button>
             </div>
             <div class="steps">
-                <div class="step">
-                    <div class="step-number">1</div>
-                    <div class="step-text">Open <strong>Antigravity IDE</strong></div>
-                </div>
-                <div class="step">
-                    <div class="step-number">2</div>
-                    <div class="step-text">Login with your Google account</div>
-                </div>
-                <div class="step">
-                    <div class="step-number">3</div>
-                    <div class="step-text">Open a chat panel and send a message</div>
-                </div>
-                <div class="step">
-                    <div class="step-number">4</div>
-                    <div class="step-text">Click <strong>Refresh</strong> on this dashboard</div>
-                </div>
+                <div class="step"><div class="step-number">1</div><div class="step-text">Open <strong>Antigravity IDE</strong></div></div>
+                <div class="step"><div class="step-number">2</div><div class="step-text">Sign in with your Google account</div></div>
+                <div class="step"><div class="step-number">3</div><div class="step-text">Open a chat panel and send a message</div></div>
+                <div class="step"><div class="step-number">4</div><div class="step-text">Select <strong>Refresh</strong> on this console</div></div>
             </div>
-            <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
-                <button class="btn btn-secondary" onclick="closeModal('google-modal')">Cancel</button>
-                <button class="btn btn-primary" onclick="fetchAllData(); closeModal('google-modal');">Refresh</button>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button class="btn btn-secondary" type="button" onclick="closeModal('google-modal')">Cancel</button>
+                <button class="btn btn-primary" type="button" onclick="fetchAllData(); closeModal('google-modal');">Refresh</button>
             </div>
         </div>
     </div>
@@ -1293,56 +1124,58 @@
         <div class="modal">
             <div class="modal-header">
                 <div class="modal-title">Add Perplexity Token</div>
-                <button class="modal-close" onclick="closeModal('perplexity-modal')">×</button>
+                <button class="modal-close" type="button" onclick="closeModal('perplexity-modal')" aria-label="Close">×</button>
             </div>
             <form id="pplx-form" onsubmit="return addPplxAccount(event)">
                 <div class="form-group">
-                    <label class="form-label">Email (optional)</label>
+                    <label class="form-label" for="pplx-email">Email (optional)</label>
                     <input type="email" class="form-input" id="pplx-email" placeholder="your@email.com">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Session Token</label>
+                    <label class="form-label" for="pplx-token">Session Token</label>
                     <input type="text" class="form-input" id="pplx-token" required placeholder="Cookie value">
                 </div>
                 <div class="steps">
-                    <div class="step">
-                        <div class="step-number">1</div>
-                        <div class="step-text">Go to perplexity.ai and login</div>
-                    </div>
-                    <div class="step">
-                        <div class="step-number">2</div>
-                        <div class="step-text">F12 → Application → Cookies</div>
-                    </div>
-                    <div class="step">
-                        <div class="step-number">3</div>
-                        <div class="step-text">Copy <code>__Secure-next-auth.session-token</code></div>
-                    </div>
+                    <div class="step"><div class="step-number">1</div><div class="step-text">Open perplexity.ai and sign in</div></div>
+                    <div class="step"><div class="step-number">2</div><div class="step-text">DevTools → Application → Cookies</div></div>
+                    <div class="step"><div class="step-number">3</div><div class="step-text">Copy <code>__Secure-next-auth.session-token</code></div></div>
                 </div>
-                <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
-                    <button type="button" class="btn btn-secondary"
-                        onclick="closeModal('perplexity-modal')">Cancel</button>
+                <div style="display:flex;gap:8px;justify-content:flex-end;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('perplexity-modal')">Cancel</button>
                     <button type="submit" class="btn btn-primary">Add</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <div id="toast" class="toast"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script>
         let cachedData = { limits: null, pplx: null, models: null, health: null };
         let selectedAccount = null;
 
-        // Navigation
-        document.querySelectorAll('.nav-item[data-page]').forEach(item => {
-            item.addEventListener('click', () => {
-                const page = item.dataset.page;
-                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-                item.classList.add('active');
-                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-                document.getElementById('page-' + page).classList.add('active');
-                document.getElementById('page-title').innerHTML = item.innerHTML;
+        const PAGE_TITLES = {
+            overview: 'Overview',
+            health: 'Health Status',
+            models: 'Available Models',
+            usage: 'Google Usage',
+            perplexity: 'Perplexity Usage',
+            sessions: 'Sessions'
+        };
+
+        function setActivePage(page) {
+            document.querySelectorAll('.nav-item[data-page]').forEach(n => {
+                n.classList.toggle('active', n.dataset.page === page);
             });
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            const target = document.getElementById('page-' + page);
+            if (target) target.classList.add('active');
+            document.getElementById('page-title').textContent = PAGE_TITLES[page] || page;
+            if (page === 'sessions') loadSessions();
+        }
+
+        document.querySelectorAll('.nav-item[data-page]').forEach(item => {
+            item.addEventListener('click', () => setActivePage(item.dataset.page));
         });
 
         function showToast(msg, isError = false) {
@@ -1354,25 +1187,19 @@
 
         function confirmDeleteAccount(email, type) {
             const typeName = type === 'perplexity' ? 'Perplexity' : 'Google AI';
-            if (confirm(`Are you sure you want to remove the ${typeName} account "${email}"?\n\nThis action cannot be undone.`)) {
+            if (confirm(`Remove the ${typeName} account "${email}"?\n\nThis action cannot be undone.`)) {
                 deleteAccount(email, type);
             }
         }
 
         async function deleteAccount(email, type) {
             try {
-                let url, method;
-                if (type === 'perplexity') {
-                    url = `/perplexity-sessions/${encodeURIComponent(email)}`;
-                    method = 'DELETE';
-                } else {
-                    url = `/google-accounts/${encodeURIComponent(email)}`;
-                    method = 'DELETE';
-                }
-
-                const res = await fetch(url, { method });
+                const url = type === 'perplexity'
+                    ? `/perplexity-sessions/${encodeURIComponent(email)}`
+                    : `/google-accounts/${encodeURIComponent(email)}`;
+                const res = await fetch(url, { method: 'DELETE' });
                 if (res.ok) {
-                    showToast(`Account "${email}" removed successfully`);
+                    showToast(`Account "${email}" removed`);
                     await fetchAllData();
                 } else {
                     const err = await res.text();
@@ -1387,7 +1214,6 @@
         function openPerplexityModal() { document.getElementById('perplexity-modal').classList.add('show'); }
         function closeModal(id) { document.getElementById(id).classList.remove('show'); }
 
-        // Sessions management
         async function loadSessions() {
             try {
                 const res = await fetch('/sessions');
@@ -1398,18 +1224,18 @@
 
                 const tbody = document.getElementById('sessions-tbody');
                 if (!data.sessions || data.sessions.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:2rem;">No active sessions. Sessions are created when windows/terminals connect.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;">No active sessions. Sessions appear once IDE windows or CLI terminals connect.</td></tr>';
                     return;
                 }
 
                 tbody.innerHTML = data.sessions.map(s => `
                     <tr>
-                        <td><code style="font-size:0.75rem;background:var(--bg-hover);padding:0.2rem 0.4rem;border-radius:4px;">${esc(s.sessionId.slice(0, 12))}...</code></td>
+                        <td><code>${esc(s.sessionId.slice(0, 12))}...</code></td>
                         <td>${esc(s.name || '-')}</td>
                         <td><span class="badge badge-success">${esc(s.model)}</span></td>
-                        <td style="font-size:0.8rem;color:var(--text-muted);">${formatTimeAgo(s.lastUsed)}</td>
-                        <td style="font-size:0.8rem;color:var(--text-muted);">${formatTimeAgo(s.createdAt)}</td>
-                        <td><button class="btn-delete" onclick="deleteSession(${jsArg(s.sessionId)})" title="Delete session"><span class="material-symbols-rounded" style="font-size:16px;">delete</span></button></td>
+                        <td style="font-size:12px;color:var(--text-muted);">${formatTimeAgo(s.lastUsed)}</td>
+                        <td style="font-size:12px;color:var(--text-muted);">${formatTimeAgo(s.createdAt)}</td>
+                        <td><button class="btn-delete" type="button" onclick="deleteSession(${jsArg(s.sessionId)})" title="Delete session" aria-label="Delete session"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td>
                     </tr>
                 `).join('');
             } catch (e) {
@@ -1420,7 +1246,7 @@
         async function deleteSession(sessionId) {
             if (!confirm('Delete this session? The window/terminal will create a new session on next connect.')) return;
             try {
-                await fetch(`/session-model/${sessionId}`, { method: 'DELETE' });
+                await fetch(`/session-model/${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
                 showToast('Session deleted');
                 loadSessions();
             } catch (e) {
@@ -1428,7 +1254,6 @@
             }
         }
 
-        // Escape server-provided values before placing them in HTML or inline onclick handlers
         function esc(value) {
             return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
         }
@@ -1439,17 +1264,13 @@
         function formatTimeAgo(dateStr) {
             if (!dateStr) return '-';
             const d = new Date(dateStr);
-            const now = new Date();
-            const diffMs = now - d;
-            const diffMins = Math.floor(diffMs / 60000);
+            const diffMins = Math.floor((new Date() - d) / 60000);
             if (diffMins < 1) return 'just now';
             if (diffMins < 60) return `${diffMins}m ago`;
             const diffHours = Math.floor(diffMins / 60);
             if (diffHours < 24) return `${diffHours}h ago`;
-            const diffDays = Math.floor(diffHours / 24);
-            return `${diffDays}d ago`;
+            return `${Math.floor(diffHours / 24)}d ago`;
         }
-
 
         async function renamePerplexityAccount(email) {
             const newName = prompt('Enter a new name for this Perplexity account:', email);
@@ -1474,22 +1295,13 @@
         }
 
         function showReloadHelp() {
-            const message = `
-📋 HOW TO APPLY MODEL CHANGES TO EXTENSION:
-
-1. ✅ Model saved to settings (done automatically)
-2. 🔄 Reload Antigravity window:
-   • Press Ctrl+Shift+P (Windows/Linux)
-   • Type "Reload Window"
-   • Press Enter
-
-The extension dropdown will update after reload.
-
----
-NOTE: The proxy immediately uses the new model for requests.
-Only the extension dropdown needs a reload to update.
-            `.trim();
-            alert(message);
+            alert([
+                'VS Code Extension UI Caching Note',
+                '',
+                'When you switch the active model here, the extension "Custom model" dropdown label stays cached until reload.',
+                '- Proxy requests switch immediately',
+                '- Press Ctrl+Shift+P -> "Reload Window" (or restart Antigravity) to refresh the label'
+            ].join('\n'));
         }
 
         async function switchModel(model) {
@@ -1505,12 +1317,12 @@ Only the extension dropdown needs a reload to update.
                 });
                 const data = await res.json();
                 if (res.ok) {
-                    statusEl.textContent = '✓';
+                    statusEl.textContent = 'OK';
                     statusEl.style.color = 'var(--success)';
                     let countdown = 3;
                     const countdownToast = () => {
                         if (countdown > 0) {
-                            showToast(`✅ Model: ${data.model} — Reloading window in ${countdown}...`);
+                            showToast(`Model set to ${data.model} — reloading in ${countdown}...`);
                             countdown--;
                             setTimeout(countdownToast, 1000);
                         } else {
@@ -1518,23 +1330,23 @@ Only the extension dropdown needs a reload to update.
                                 if (typeof acquireVsCodeApi === 'function') {
                                     const vscode = acquireVsCodeApi();
                                     vscode.postMessage({ command: 'reloadWindow' });
-                                    showToast('🔄 Reloading Antigravity...');
+                                    showToast('Reloading Antigravity...');
                                 } else {
-                                    showToast('🔄 Press Ctrl+Shift+P → "Reload Window" to update extension dropdown');
+                                    showToast('Press Ctrl+Shift+P -> "Reload Window" to refresh extension label');
                                 }
                             } catch (e) {
-                                showToast('🔄 Press Ctrl+Shift+P → "Reload Window" to update extension dropdown');
+                                showToast('Press Ctrl+Shift+P -> "Reload Window" to refresh extension label');
                             }
                         }
                     };
                     countdownToast();
                 } else {
-                    statusEl.textContent = '✗';
+                    statusEl.textContent = 'ERR';
                     statusEl.style.color = 'var(--danger)';
                     showToast(`Failed: ${data.error}`, true);
                 }
             } catch (e) {
-                statusEl.textContent = '✗';
+                statusEl.textContent = 'ERR';
                 statusEl.style.color = 'var(--danger)';
                 showToast(`Error: ${e.message}`, true);
             }
@@ -1546,34 +1358,12 @@ Only the extension dropdown needs a reload to update.
                 const data = await res.json();
                 const select = document.getElementById('model-select');
                 if (select && data.model) {
-                    const options = Array.from(select.options);
-                    const match = options.find(o => o.value === data.model);
-                    if (match) {
-                        select.value = data.model;
-                    }
+                    const match = Array.from(select.options).find(o => o.value === data.model);
+                    if (match) select.value = data.model;
                 }
             } catch (e) {
                 console.log('Could not load active model:', e);
             }
-        }
-
-        function showReloadHelp() {
-            alert(`⚠️ VS Code Extension UI Limitation (v3)
-
-When you change the model here, the extension's "Custom model" dropdown label doesn't update in real-time. This is a VS Code caching limitation.
-
-✅ The actual model DOES change immediately
-❌ The dropdown label stays stale until reload
-
-How it works:
-• Default/Opus/Haiku → Uses that model directly (pass-through)
-• Custom model → Uses whatever dashboard has selected
-
-To update the UI label:
-• Press Ctrl+Shift+P → "Reload Window"
-• Or restart Antigravity
-
-Note: Even with stale label, clicking "Custom model" WILL use the dashboard-selected model!`);
         }
 
         loadActiveModel();
@@ -1582,10 +1372,6 @@ Note: Even with stale label, clicking "Custom model" WILL use the dashboard-sele
             o.addEventListener('click', e => { if (e.target === o) closeModal(o.id); });
         });
 
-        function getQuotaColor(percent) {
-            const hue = Math.round((percent / 100) * 120);
-            return `hsl(${hue}, 70%, 45%)`;
-        }
         function getQuotaClass(p) { return p > 50 ? 'high' : p > 20 ? 'medium' : 'low'; }
 
         function copyCmd(modelId) {
@@ -1611,12 +1397,18 @@ Note: Even with stale label, clicking "Custom model" WILL use the dashboard-sele
                 cachedData.usage = await usageRes.json();
                 cachedData.pplxStats = await pplxStatsRes.json();
 
+                document.getElementById('proxy-status').textContent = 'ONLINE';
+                document.getElementById('proxy-status').style.color = 'var(--success)';
+                document.getElementById('status-text').textContent = 'Listening on :8080';
+                document.getElementById('status-text').className = 'stat-indicator success';
                 document.getElementById('last-updated').textContent = new Date().toLocaleTimeString();
                 renderAll();
             } catch (e) {
                 console.error('Fetch error:', e);
-                document.getElementById('status-text').textContent = 'Offline';
+                document.getElementById('proxy-status').textContent = 'OFFLINE';
                 document.getElementById('proxy-status').style.color = 'var(--danger)';
+                document.getElementById('status-text').textContent = 'Disconnected';
+                document.getElementById('status-text').className = 'stat-indicator danger';
             }
         }
 
@@ -1636,28 +1428,25 @@ Note: Even with stale label, clicking "Custom model" WILL use the dashboard-sele
             document.getElementById('pplx-count').textContent = p;
             document.getElementById('models-count').textContent = m;
 
-            const allAccounts = [...(cachedData.limits?.accounts || []).map(a => ({ ...a, type: 'google' })),
-            ...(cachedData.pplx?.accounts || []).map(a => ({ ...a, type: 'perplexity' }))];
+            const allAccounts = [
+                ...(cachedData.limits?.accounts || []).map(a => ({ ...a, type: 'google' })),
+                ...(cachedData.pplx?.accounts || []).map(a => ({ ...a, type: 'perplexity' }))
+            ];
 
             if (allAccounts.length === 0) {
-                document.getElementById('overview-accounts').innerHTML = '<div style="padding:1rem;color:var(--text-muted);">No accounts configured</div>';
+                document.getElementById('overview-accounts').innerHTML = '<div style="padding:12px;color:var(--text-muted);">No accounts configured</div>';
                 return;
             }
 
-            // Calculate earliest Claude reset time for each Google account and sort
             const accountsWithReset = allAccounts.map(acc => {
                 const resetInfo = getEarliestClaudeReset(acc);
                 return { ...acc, earliestReset: resetInfo.time, resetCountdown: resetInfo.countdown };
             });
 
-            // Sort: Google accounts by earliest reset (soonest first), then Perplexity
             accountsWithReset.sort((a, b) => {
-                // Perplexity always at end
                 if (a.type === 'perplexity' && b.type !== 'perplexity') return 1;
                 if (b.type === 'perplexity' && a.type !== 'perplexity') return -1;
-                // Both perplexity - keep order
                 if (a.type === 'perplexity' && b.type === 'perplexity') return 0;
-                // Both Google - sort by earliest reset
                 if (!a.earliestReset && !b.earliestReset) return 0;
                 if (!a.earliestReset) return 1;
                 if (!b.earliestReset) return -1;
@@ -1667,39 +1456,22 @@ Note: Even with stale label, clicking "Custom model" WILL use the dashboard-sele
             document.getElementById('overview-accounts').innerHTML = accountsWithReset.map(a => renderAccountCard(a, true)).join('');
         }
 
-        // Get earliest Claude model reset time for an account
         function getEarliestClaudeReset(acc) {
             if (acc.type !== 'google' || !acc.limits) return { time: null, countdown: null };
-
             let earliest = null;
             for (const [modelId, info] of Object.entries(acc.limits)) {
-                // Focus on Claude models
                 if (!modelId.includes('claude')) continue;
                 if (info.resetTime) {
                     const resetDate = new Date(info.resetTime);
-                    if (!earliest || resetDate < new Date(earliest)) {
-                        earliest = info.resetTime;
-                    }
+                    if (!earliest || resetDate < new Date(earliest)) earliest = info.resetTime;
                 }
             }
-
             if (!earliest) return { time: null, countdown: null };
-
-            // Calculate countdown
-            const now = new Date();
-            const resetDate = new Date(earliest);
-            const diffMs = resetDate - now;
-
+            const diffMs = new Date(earliest) - new Date();
             if (diffMs <= 0) return { time: earliest, countdown: 'Resetting...' };
-
-            const hours = Math.floor(diffMs / (1000 * 60 * 60));
-            const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-
-            if (hours > 0) {
-                return { time: earliest, countdown: `⏱ ${hours}h ${minutes}m` };
-            } else {
-                return { time: earliest, countdown: `⏱ ${minutes}m` };
-            }
+            const hours = Math.floor(diffMs / 3600000);
+            const minutes = Math.floor((diffMs % 3600000) / 60000);
+            return { time: earliest, countdown: hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m` };
         }
 
         function renderAccountCard(acc, selectable = true) {
@@ -1708,7 +1480,6 @@ Note: Even with stale label, clicking "Custom model" WILL use the dashboard-sele
             const type = acc.type === 'perplexity' ? 'Perplexity Pro' : 'Google AI';
             const avatarClass = acc.type === 'perplexity' ? 'perplexity' : 'google';
 
-            // Determine status - check for invalid/error states
             let status = 'Active';
             let badgeClass = 'badge-success';
             let statusTip = '';
@@ -1717,36 +1488,33 @@ Note: Even with stale label, clicking "Custom model" WILL use the dashboard-sele
                 status = 'Limited';
                 badgeClass = 'badge-warning';
             } else if (acc.status === 'invalid' || acc.status === 'error') {
-                // Token expired or fetch failed
                 status = 'Expired';
                 badgeClass = 'badge-danger';
-                statusTip = `<div style="font-size:0.75rem;color:var(--danger);margin-top:4px;">⚠️ Token expired - remove \u0026 re-add account</div>`;
+                statusTip = '<div style="font-size:12px;color:var(--danger);margin-top:4px;">Token expired — remove &amp; re-add</div>';
             }
 
             const onclick = selectable ? `onclick="selectAccount(${jsArg(email)})"` : '';
             const selected = selectedAccount === email ? 'selected' : '';
             const accountType = acc.type === 'perplexity' ? 'perplexity' : 'google';
-
-            // Reset countdown tip for Google accounts (only if not expired)
             const resetTip = (acc.resetCountdown && status !== 'Expired')
-                ? `<div style="font-size:0.8rem;color:var(--warning);margin-top:4px;font-weight:600;">${acc.resetCountdown} Claude reset</div>`
+                ? `<div style="font-family:var(--mono);font-size:11.5px;color:var(--warning);margin-top:4px;">Reset in ${esc(acc.resetCountdown)}</div>`
                 : '';
 
-            return `<div class="account-card ${selected}" ${onclick}>
+            return `<div class="account-card ${selected}" data-email="${esc(email)}" ${onclick}>
                 <div class="account-header">
                     <div class="account-info">
                         <div class="account-avatar ${avatarClass}">${esc(initial)}</div>
-                        <div>
+                        <div style="min-width:0;">
                             <div class="account-email">${esc(email.split('@')[0])}</div>
                             <div class="account-type">${type}</div>
                             ${resetTip}
                             ${statusTip}
                         </div>
                     </div>
-                    <div style="display:flex;align-items:center;gap:0.5rem;">
-                        <span class="badge ${badgeClass}" title="${status === 'Expired' ? 'Token expired - open Antigravity IDE and re-login' : ''}">${status}</span>
-                        ${acc.type === 'perplexity' ? `<button class="btn-delete material-symbols-rounded" onclick="event.stopPropagation();renamePerplexityAccount(${jsArg(email)})" title="Rename account" style="background:none;color:var(--text-muted);font-size:16px;">edit</button>` : ''}
-                        <button class="btn-delete material-symbols-rounded" onclick="event.stopPropagation();confirmDeleteAccount(${jsArg(email)},'${accountType}')" title="Remove account" style="font-size:16px;">close</button>
+                    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                        <span class="badge ${badgeClass}">${status}</span>
+                        ${acc.type === 'perplexity' ? `<button class="btn-delete" type="button" onclick="event.stopPropagation();renamePerplexityAccount(${jsArg(email)})" title="Rename account" aria-label="Rename account"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>` : ''}
+                        <button class="btn-delete" type="button" onclick="event.stopPropagation();confirmDeleteAccount(${jsArg(email)},'${accountType}')" title="Remove account" aria-label="Remove account"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                     </div>
                 </div>
             </div>`;
@@ -1754,13 +1522,14 @@ Note: Even with stale label, clicking "Custom model" WILL use the dashboard-sele
 
         function renderHealth() {
             const h = cachedData.health || {};
+            const total = (Number(h.available) || 0) + (Number(h.rateLimited) || 0);
             const items = [
-                { label: 'Status', value: h.status || 'unknown', ok: h.status === 'ok' },
-                { label: 'Total Accounts', value: h.available + h.rateLimited || 0, ok: true },
-                { label: 'Available', value: h.available || 0, ok: h.available > 0 },
-                { label: 'Rate Limited', value: h.rateLimited || 0, ok: h.rateLimited === 0 },
-                { label: 'Invalid', value: h.invalid || 0, ok: h.invalid === 0 },
-                { label: 'Timestamp', value: h.timestamp ? new Date(h.timestamp).toLocaleString() : '-', ok: true }
+                { label: 'Status', value: esc(h.status || 'unknown'), ok: h.status === 'ok' },
+                { label: 'Total Accounts', value: total, ok: true },
+                { label: 'Available', value: Number(h.available) || 0, ok: (Number(h.available) || 0) > 0 },
+                { label: 'Rate Limited', value: Number(h.rateLimited) || 0, ok: (Number(h.rateLimited) || 0) === 0 },
+                { label: 'Invalid', value: Number(h.invalid) || 0, ok: (Number(h.invalid) || 0) === 0 },
+                { label: 'Timestamp', value: h.timestamp ? esc(new Date(h.timestamp).toLocaleString()) : '-', ok: true }
             ];
             document.getElementById('health-content').innerHTML = items.map(i =>
                 `<div class="health-item"><span class="health-label"><span class="health-dot ${i.ok ? 'ok' : 'error'}"></span>${i.label}</span><span class="health-value">${i.value}</span></div>`
@@ -1777,15 +1546,14 @@ Note: Even with stale label, clicking "Custom model" WILL use the dashboard-sele
             }
             document.getElementById('models-tbody').innerHTML = models.map(m => {
                 const isPerplexity = m.owned_by === 'perplexity' || m.id.startsWith('pplx') || m.id.startsWith('perplexity');
-                const provider = isPerplexity ? 'perplexity' : 'google';
-                const usageCount = isPerplexity ? (usage.perplexity[m.id] || 0) : (usage.google[m.id] || 0);
-                const providerLabel = isPerplexity ? '🟣 Perplexity' : '🔵 Google AI';
+                const usageCount = isPerplexity ? (usage.perplexity?.[m.id] || 0) : (usage.google?.[m.id] || 0);
+                const providerBadge = isPerplexity ? '<span class="badge badge-success">Perplexity</span>' : '<span class="badge" style="background:var(--bg-tertiary);border-color:var(--border-hover);color:var(--text-secondary);">Google AI</span>';
                 return `<tr>
                     <td><span class="model-id">${esc(m.id)}</span></td>
-                    <td>${providerLabel}</td>
-                    <td style="color:var(--text-muted);font-size:0.8rem;">${esc(m.description || '-')}</td>
-                    <td style="font-size:0.8rem;">${usageCount} uses</td>
-                    <td><button class="btn btn-ghost btn-sm material-symbols-rounded" style="font-size:16px;" onclick="copyCmd(${jsArg(m.id)})">content_copy</button></td>
+                    <td>${providerBadge}</td>
+                    <td style="color:var(--text-muted);font-size:12.5px;">${esc(m.description || '-')}</td>
+                    <td style="font-family:var(--mono);font-size:12.5px;">${usageCount}</td>
+                    <td><button class="btn btn-ghost btn-sm" type="button" onclick="copyCmd(${jsArg(m.id)})" title="Copy /model command" aria-label="Copy model command"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></td>
                 </tr>`;
             }).join('');
         }
@@ -1793,86 +1561,56 @@ Note: Even with stale label, clicking "Custom model" WILL use the dashboard-sele
         function renderUsage() {
             const accounts = cachedData.limits?.accounts || [];
             if (accounts.length === 0) {
-                document.getElementById('usage-accounts').innerHTML = '<div style="padding:1rem;color:var(--text-muted);">No Google AI accounts</div>';
+                document.getElementById('usage-accounts').innerHTML = '<div style="padding:12px;color:var(--text-muted);">No Google AI accounts</div>';
                 return;
             }
             document.getElementById('usage-accounts').innerHTML = accounts.map(a => renderAccountCard({ ...a, type: 'google' }, true)).join('');
-
-            // Don't auto-navigate to usage page on initial load
-            // User can click an account to view details
         }
 
         function selectAccount(email) {
             selectedAccount = email;
-
             const googleAcc = cachedData.limits?.accounts?.find(a => a.email === email);
             const pplxAcc = cachedData.pplx?.accounts?.find(a => a.email === email);
 
             if (pplxAcc) {
-                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-                document.querySelector('.nav-item[data-page="perplexity"]').classList.add('active');
-                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-                document.getElementById('page-perplexity').classList.add('active');
-                document.getElementById('page-title').textContent = 'Perplexity Usage';
+                setActivePage('perplexity');
                 return;
             }
-
             if (!googleAcc) return;
 
-            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-            document.querySelector('.nav-item[data-page="usage"]').classList.add('active');
-            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-            document.getElementById('page-usage').classList.add('active');
-            document.getElementById('page-title').textContent = 'Google Usage';
+            setActivePage('usage');
 
-            document.querySelectorAll('#usage-accounts .account-card').forEach(c => c.classList.remove('selected'));
-            document.querySelector(`#usage-accounts .account-card[onclick*="${email}"]`)?.classList.add('selected');
+            document.querySelectorAll('#usage-accounts .account-card').forEach(c => {
+                c.classList.toggle('selected', c.dataset.email === email);
+            });
 
             document.getElementById('usage-detail').style.display = 'block';
             document.getElementById('detail-avatar').textContent = email[0].toUpperCase();
             document.getElementById('detail-email').textContent = email;
 
-            // Check if account is expired/invalid
             const isExpired = googleAcc.status === 'invalid' || googleAcc.status === 'error';
-
             if (isExpired) {
-                document.getElementById('detail-type').innerHTML = '<span style="color:var(--danger);">⚠️ Token Expired</span>';
+                document.getElementById('detail-type').innerHTML = '<span style="color:var(--danger);">Token Expired</span>';
                 document.getElementById('detail-quotas').innerHTML = `
-                    <div style="padding:1rem;text-align:center;">
-                        <div style="font-size:1.2rem;margin-bottom:0.5rem;">🔄 Re-authentication Required</div>
-                        <div style="color:var(--text-muted);margin-bottom:1rem;">
-                            The OAuth token for this account has expired or is invalid.<br>
-                            Click below to re-authenticate and restore access.
-                        </div>
-                        <button class="btn btn-primary" onclick="reauthAccount('${email}')" style="margin-right:0.5rem;">
-                            🔐 Re-authenticate
-                        </button>
-                        <button class="btn btn-secondary" onclick="confirmDeleteAccount('${email}','google')">
-                            ✕ Remove Account
-                        </button>
+                    <div style="padding:16px;text-align:center;">
+                        <div style="font-size:15px;font-weight:600;margin-bottom:6px;">Re-authentication Required</div>
+                        <div style="color:var(--text-muted);margin-bottom:14px;font-size:13px;">The OAuth token for this account has expired or is invalid.</div>
+                        <button class="btn btn-primary" type="button" onclick="reauthAccount(${jsArg(email)})" style="margin-right:8px;">Re-authenticate</button>
+                        <button class="btn btn-secondary" type="button" onclick="confirmDeleteAccount(${jsArg(email)},'google')">Remove Account</button>
                     </div>
                 `;
                 return;
             }
 
             document.getElementById('detail-type').textContent = 'Google AI Pro';
-
             const limits = googleAcc.limits || {};
-
-            const groups = {
-                'Claude': [],
-                'Gemini 3': [],
-                'Gemini 2.5': [],
-                'GPT': [],
-                'Other': []
-            };
+            const groups = { 'Claude': [], 'Gemini 3': [], 'Gemini 2.5': [], 'GPT': [], 'Other': [] };
 
             for (const [modelId, info] of Object.entries(limits)) {
                 const remaining = info.remainingFraction !== undefined ? Math.round(info.remainingFraction * 100) : 50;
                 const cls = getQuotaClass(remaining);
                 const reset = info.resetTime ? new Date(info.resetTime).toLocaleString() : null;
                 const item = { modelId, remaining, cls, reset };
-
                 if (modelId.includes('gemini-3')) groups['Gemini 3'].push(item);
                 else if (modelId.includes('gemini-2.5') || modelId.includes('gemini-2')) groups['Gemini 2.5'].push(item);
                 else if (modelId.includes('claude')) groups['Claude'].push(item);
@@ -1883,92 +1621,45 @@ Note: Even with stale label, clicking "Custom model" WILL use the dashboard-sele
             let html = '';
             for (const [groupName, items] of Object.entries(groups)) {
                 if (items.length === 0) continue;
-
-                html += `<div style="margin-bottom:1rem;">
-                    <div style="font-size:0.7rem;font-weight:600;color:var(--text-muted);margin-bottom:0.5rem;text-transform:uppercase;letter-spacing:0.05em;">${groupName}</div>`;
-
+                html += `<div style="margin-bottom:16px;"><div style="font-family:var(--mono);font-size:11.5px;font-weight:500;color:var(--text-muted);margin-bottom:8px;">${esc(groupName)}</div>`;
                 for (const { modelId, remaining, cls, reset } of items) {
-                    const barColor = getQuotaColor(remaining);
                     html += `<div class="quota-item">
                         <div class="quota-header">
-                            <span class="quota-label">${modelId} <button class="copy-btn material-symbols-rounded" style="font-size:14px;vertical-align:middle;border:none;background:none;cursor:pointer;" onclick="copyCmd('${modelId}')">content_copy</button></span>
-                            <span class="quota-value">${remaining}%${reset ? ' • Resets: ' + reset : ''}</span>
+                            <span class="quota-label"><code>${esc(modelId)}</code> <button class="copy-btn" type="button" onclick="copyCmd(${jsArg(modelId)})" aria-label="Copy model command"><svg class="icon" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></span>
+                            <span class="quota-value">${remaining}%${reset ? ' · Resets ' + esc(reset) : ''}</span>
                         </div>
-                        <div class="quota-bar"><div class="quota-fill" style="width:${remaining}%;background:${barColor}"></div></div>
+                        <div class="quota-bar"><div class="quota-fill ${cls}" style="width:${remaining}%"></div></div>
                     </div>`;
                 }
                 html += '</div>';
             }
-            document.getElementById('detail-quotas').innerHTML = html || '<div style="color:var(--text-muted);padding:0.5rem 0;">No quota data available</div>';
+            document.getElementById('detail-quotas').innerHTML = html || '<div style="color:var(--text-muted);padding:8px 0;">No quota data available</div>';
         }
 
-        // Re-authenticate an expired account - uses direct OAuth flow
-        async function reauthAccount(email) {
-            showToast('🔄 Opening Google sign-in...');
-
-            // Open OAuth flow in new window (server supports multiple concurrent flows)
-            const popup = window.open(`/oauth/start`, '_blank', 'width=600,height=700,left=200,top=100');
-
+        async function startGoogleOAuthPopup() {
+            showToast('Opening Google sign-in...');
+            const popup = window.open('/oauth/start', '_blank', 'width=600,height=700,left=200,top=100');
             if (!popup) {
-                showToast('⚠️ Popup blocked! Please allow popups for this site.', true);
+                showToast('Popup blocked — allow popups for localhost', true);
                 return;
             }
-
-            // Track initial account count to detect new account
             const initialCount = cachedData.limits?.totalAccounts || 0;
-
-            // Poll for new account being added
             let attempts = 0;
             const pollInterval = setInterval(async () => {
                 attempts++;
                 try {
                     await fetchAllData();
-                    const newCount = cachedData.limits?.totalAccounts || 0;
-                    if (newCount > initialCount) {
+                    if ((cachedData.limits?.totalAccounts || 0) > initialCount) {
                         clearInterval(pollInterval);
-                        showToast('✅ Account added successfully!');
+                        showToast('Account added');
                     }
                 } catch (e) { /* ignore */ }
-
-                if (attempts >= 30) { // 60 seconds max
-                    clearInterval(pollInterval);
-                }
+                if (attempts >= 30) clearInterval(pollInterval);
             }, 2000);
         }
 
-        // Add new Google account using direct OAuth flow
-        async function addGoogleAccountDirect() {
-            showToast('🔄 Opening Google sign-in...');
-
-            // Open OAuth flow in new window (server supports multiple concurrent flows)
-            const popup = window.open(`/oauth/start`, '_blank', 'width=600,height=700,left=200,top=100');
-
-            if (!popup) {
-                showToast('⚠️ Popup blocked! Please allow popups for this site.', true);
-                return;
-            }
-
-            // Track initial account count to detect new account
-            const initialCount = cachedData.limits?.totalAccounts || 0;
-
-            // Poll for new account being added
-            let attempts = 0;
-            const pollInterval = setInterval(async () => {
-                attempts++;
-                try {
-                    await fetchAllData();
-                    const newCount = cachedData.limits?.totalAccounts || 0;
-                    if (newCount > initialCount) {
-                        clearInterval(pollInterval);
-                        showToast('✅ Account added successfully!');
-                    }
-                } catch (e) { /* ignore */ }
-
-                if (attempts >= 30) { // 60 seconds max
-                    clearInterval(pollInterval);
-                }
-            }, 2000);
-        }
+        function reauthAccount() { return startGoogleOAuthPopup(); }
+        function addGoogleAccountDirect() { return startGoogleOAuthPopup(); }
 
         function renderPerplexity() {
             const accounts = cachedData.pplx?.accounts || [];
@@ -1980,19 +1671,10 @@ Note: Even with stale label, clicking "Custom model" WILL use the dashboard-sele
                 const reqToday = stats.requests || cachedData.usage?.totalPerplexity || 0;
                 const activeConvs = stats.conversations?.total || 0;
                 statsHtml = `
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:0.75rem;margin-bottom:1rem;">
-                        <div class="card" style="padding:0.75rem;text-align:center;">
-                            <div style="font-size:1.5rem;font-weight:600;color:var(--perplexity-purple);">${reqToday}</div>
-                            <div style="font-size:0.7rem;color:var(--text-muted);">Requests Today</div>
-                        </div>
-                        <div class="card" style="padding:0.75rem;text-align:center;">
-                            <div style="font-size:1.5rem;font-weight:600;color:var(--perplexity-purple);">${activeConvs}</div>
-                            <div style="font-size:0.7rem;color:var(--text-muted);">Conversations</div>
-                        </div>
-                        <div class="card" style="padding:0.75rem;text-align:center;">
-                            <div style="font-size:1.5rem;font-weight:600;color:var(--success);">~500</div>
-                            <div style="font-size:0.7rem;color:var(--text-muted);">Daily Pro Limit</div>
-                        </div>
+                    <div class="stats-grid" style="margin-bottom:16px;">
+                        <div class="stat-card"><div class="stat-label">Requests Today</div><div class="stat-value">${esc(reqToday)}</div></div>
+                        <div class="stat-card"><div class="stat-label">Conversations</div><div class="stat-value">${esc(activeConvs)}</div></div>
+                        <div class="stat-card"><div class="stat-label">Daily Pro Limit</div><div class="stat-value" style="color:var(--success);">~500</div></div>
                     </div>
                 `;
             }
@@ -2000,13 +1682,13 @@ Note: Even with stale label, clicking "Custom model" WILL use the dashboard-sele
             const modelEntries = Object.entries(modelUsage);
             if (modelEntries.length > 0) {
                 statsHtml += `
-                    <div class="card" style="padding:1rem;margin-bottom:1rem;">
-                        <div style="font-size:0.85rem;font-weight:600;margin-bottom:0.75rem;">📊 Per-Model Usage</div>
-                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0.5rem;">
+                    <div class="card" style="padding:14px;margin-bottom:16px;">
+                        <div style="font-size:13px;font-weight:600;margin-bottom:10px;">Per-Model Usage</div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
                             ${modelEntries.map(([model, count]) => `
-                                <div style="display:flex;justify-content:space-between;padding:0.5rem;background:var(--bg-tertiary);border-radius:6px;">
-                                    <span style="font-size:0.75rem;color:var(--text-primary);">${model.replace('pplx-', '')}</span>
-                                    <span style="font-size:0.75rem;font-weight:600;color:var(--perplexity-purple);">${count}</span>
+                                <div style="display:flex;justify-content:space-between;padding:8px 10px;background:var(--bg-recessed);border:1px solid var(--border-color);border-radius:6px;font-family:var(--mono);font-size:12px;">
+                                    <span style="color:var(--text-primary);">${esc(model.replace('pplx-', ''))}</span>
+                                    <span style="font-weight:600;color:var(--accent-hover);">${esc(count)}</span>
                                 </div>
                             `).join('')}
                         </div>
@@ -2015,45 +1697,45 @@ Note: Even with stale label, clicking "Custom model" WILL use the dashboard-sele
             }
 
             if (accounts.length === 0) {
-                document.getElementById('pplx-accounts').innerHTML = statsHtml + '<div style="padding:1rem;color:var(--text-muted);">No Perplexity accounts. Click "Add Account" above.</div>';
+                document.getElementById('pplx-accounts').innerHTML = statsHtml + '<div style="padding:12px;color:var(--text-muted);">No Perplexity accounts. Select "+ Add Account" above.</div>';
                 return;
             }
-            document.getElementById('pplx-accounts').innerHTML = statsHtml + accounts.map(a => `
+            document.getElementById('pplx-accounts').innerHTML = statsHtml + `<div class="accounts-grid">${accounts.map(a => `
                 <div class="account-card" style="cursor:default;">
                     <div class="account-header">
                         <div class="account-info">
                             <div class="account-avatar perplexity">${esc((a.email || 'P')[0].toUpperCase())}</div>
-                            <div><div class="account-email">${esc(a.email || 'Perplexity User')}</div><div class="account-type">Perplexity Pro</div></div>
+                            <div style="min-width:0;"><div class="account-email">${esc(a.email || 'Perplexity User')}</div><div class="account-type">Perplexity Pro</div></div>
                         </div>
-                        <div style="display:flex;align-items:center;gap:0.5rem;">
+                        <div style="display:flex;align-items:center;gap:6px;">
                             <span class="badge ${a.isRateLimited ? 'badge-warning' : 'badge-success'}">${a.isRateLimited ? 'Limited' : 'Active'}</span>
-                            <button class="btn-delete material-symbols-rounded" onclick="renamePerplexityAccount(${jsArg(a.email)})" title="Rename account" style="background:none;color:var(--text-muted);font-size:16px;">edit</button>
-                            <button class="btn-delete material-symbols-rounded" onclick="confirmDeleteAccount(${jsArg(a.email)},'perplexity')" title="Remove account" style="font-size:16px;">close</button>
+                            <button class="btn-delete" type="button" onclick="renamePerplexityAccount(${jsArg(a.email)})" title="Rename account" aria-label="Rename account"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+                            <button class="btn-delete" type="button" onclick="confirmDeleteAccount(${jsArg(a.email)},'perplexity')" title="Remove account" aria-label="Remove account"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                         </div>
                     </div>
-                    <div class="account-body" style="font-size:0.75rem;color:var(--text-muted);">
-                        Uses: ${a.usageCount || 0} • Token: ${a.hasToken ? '<span class="material-symbols-rounded" style="font-size:14px;vertical-align:middle;color:var(--success);">check</span>' : '<span class="material-symbols-rounded" style="font-size:14px;vertical-align:middle;color:var(--text-muted);">close</span>'}
+                    <div class="account-body" style="font-family:var(--mono);font-size:12px;">
+                        Uses: ${esc(a.usageCount || 0)} · Token: ${a.hasToken ? '<span style="color:var(--success);">Present</span>' : '<span style="color:var(--text-muted);">Missing</span>'}
                     </div>
                 </div>
-            `).join('');
+            `).join('')}</div>`;
         }
 
         async function startPerplexityLogin() {
             const btn = document.getElementById('pplx-btn') || document.getElementById('pplx-add-btn');
             const orig = btn.innerHTML;
-            btn.innerHTML = '⏳ Opening...';
+            btn.textContent = 'Opening...';
             btn.disabled = true;
             try {
                 const res = await fetch('/perplexity-login', { method: 'POST' });
                 if (res.status === 409) { showToast('Login in progress', true); btn.innerHTML = orig; btn.disabled = false; return; }
-                if (res.ok) { showToast('Browser opened! Login to Perplexity.'); btn.innerHTML = '⏳ Waiting...'; pollLogin(orig); }
-                else { showToast('Failed', true); btn.innerHTML = orig; btn.disabled = false; }
-            } catch (e) { showToast('Error', true); btn.innerHTML = orig; btn.disabled = false; }
+                if (res.ok) { showToast('Browser opened — sign in to Perplexity'); btn.textContent = 'Waiting...'; pollLogin(orig); }
+                else { showToast('Failed to start login', true); btn.innerHTML = orig; btn.disabled = false; }
+            } catch (e) { showToast('Error starting login', true); btn.innerHTML = orig; btn.disabled = false; }
         }
 
         async function pollLogin(orig) {
             const btn = document.getElementById('pplx-btn') || document.getElementById('pplx-add-btn');
-            let prev = cachedData.pplx?.count || 0;
+            const prev = cachedData.pplx?.count || 0;
             let attempts = 0;
             const check = async () => {
                 attempts++;
@@ -2062,7 +1744,7 @@ Note: Even with stale label, clicking "Custom model" WILL use the dashboard-sele
                     const data = await res.json();
                     if (!data.inProgress) {
                         btn.innerHTML = orig; btn.disabled = false;
-                        if (data.accounts > prev) { showToast('✓ Account added!'); fetchAllData(); }
+                        if (data.accounts > prev) { showToast('Account added'); fetchAllData(); }
                         return;
                     }
                     if (attempts < 300) setTimeout(check, 1000);
@@ -2082,7 +1764,7 @@ Note: Even with stale label, clicking "Custom model" WILL use the dashboard-sele
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ email, sessionToken: token })
                 });
-                if (res.ok) { showToast('✓ Added!'); closeModal('perplexity-modal'); document.getElementById('pplx-form').reset(); fetchAllData(); }
+                if (res.ok) { showToast('Account added'); closeModal('perplexity-modal'); document.getElementById('pplx-form').reset(); fetchAllData(); }
                 else { const d = await res.json(); showToast(d.error || 'Failed', true); }
             } catch (e) { showToast('Error', true); }
             return false;
