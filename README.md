@@ -26,6 +26,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/muhib-karim/Antigravity-Claude-Code-Proxy" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/node-22%20%7C%2024-339933?logo=node.js&amp;logoColor=white" alt="Node.js 22 and 24">
   <a href="Antigravity-Claude-Code-Proxy/Dockerfile"><img src="https://img.shields.io/badge/docker-non--root%20image-2496ED?logo=docker&amp;logoColor=white" alt="Docker image (non-root)"></a>
+  <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/releases"><img src="https://img.shields.io/github/downloads/muhib-karim/Antigravity-Claude-Code-Proxy/total?style=for-the-badge&color=22C55E&label=Total%20Downloads" alt="Total Downloads"></a>
+  <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/stargazers"><img src="https://img.shields.io/github/stars/muhib-karim/Antigravity-Claude-Code-Proxy?style=for-the-badge&color=FBBF24&label=Stars" alt="GitHub Stars"></a>
+  <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/network/members"><img src="https://img.shields.io/github/forks/muhib-karim/Antigravity-Claude-Code-Proxy?style=for-the-badge&color=38BDF8&label=Forks" alt="GitHub Forks"></a>
+  <a href="https://buymeacoffee.com/muhib.karim"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=071222&labelColor=0B192E" alt="Buy Me a Coffee"></a>
 </p>
 
 <p align="center">
@@ -444,12 +448,22 @@ See [CHANGELOG.md](CHANGELOG.md) for version history.
 
 Issues and pull requests are welcome. Please keep each pull request focused and say how you tested it.
 
+
+## Support
+
+<p align="center">
+  If <strong>Antigravity Claude Code Proxy</strong> saves you time, consider supporting ongoing development:
+</p>
+<p align="center">
+  <a href="https://buymeacoffee.com/muhib.karim" target="_blank" rel="noopener noreferrer">
+    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48">
+  </a>
+</p>
 ## License
 
 MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Built on [antigravity-claude-proxy](https://github.com/badrisnarayanan/antigravity-claude-proxy) by Badri Narayanan S, used under the MIT License. The original copyright notice is kept in the license.
 
 <p align="center">
   <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/issues">Report a bug</a> •
-  <a href="https://ko-fi.com/ai_dev_2024">Support on Ko-fi</a> •
-  <a href="https://startup.z.ai/">Part of the ZAI Start-up Community</a>
+    <a href="https://startup.z.ai/">Part of the ZAI Start-up Community</a>
 </p>
