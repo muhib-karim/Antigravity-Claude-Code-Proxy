@@ -552,43 +552,27 @@ describe('v2.12 plan item 2: configurable rotation strategy', () => {
         }
     }
 
-    it(
-        'round-robin spreads consecutive requests over the accounts',
-        { todo: 'v2.12 plan item 2: ROTATION_STRATEGY=round-robin is not implemented (selection is always sticky)' },
-        async () => {
-            assert.deepEqual(await run('round-robin', {}, 4), ['token-a', 'token-b', 'token-a', 'token-b']);
-        }
-    );
+    it('round-robin spreads consecutive requests over the accounts', async () => {
+        assert.deepEqual(await run('round-robin', {}, 4), ['token-a', 'token-b', 'token-a', 'token-b']);
+    });
 
-    it(
-        'least-used picks the account with the fewest requests',
-        { todo: 'v2.12 plan item 2: ROTATION_STRATEGY=least-used is not implemented' },
-        async () => {
-            const used = await run('least-used', {}, 4);
-            assert.equal(used.filter(t => t === 'token-a').length, 2);
-            assert.equal(used.filter(t => t === 'token-b').length, 2);
-        }
-    );
+    it('least-used picks the account with the fewest requests', async () => {
+        const used = await run('least-used', {}, 4);
+        assert.equal(used.filter(t => t === 'token-a').length, 2);
+        assert.equal(used.filter(t => t === 'token-b').length, 2);
+    });
 
-    it(
-        'quota-aware picks the account with the most remaining quota',
-        { todo: 'v2.12 plan item 2: ROTATION_STRATEGY=quota-aware (pick by remaining quota) is not implemented' },
-        async () => {
-            assert.deepEqual(await run('quota-aware', { 'token-a': 0.1, 'token-b': 0.9 }, 2), ['token-b', 'token-b']);
-        }
-    );
+    it('quota-aware picks the account with the most remaining quota', async () => {
+        assert.deepEqual(await run('quota-aware', { 'token-a': 0.1, 'token-b': 0.9 }, 2), ['token-b', 'token-b']);
+    });
 
-    it(
-        'rejects an unknown strategy at startup with a clear message',
-        { todo: 'v2.12 plan item 2: ROTATION_STRATEGY is not validated' },
-        async () => {
-            const { code, started, output } = await runUntilExit({ env: { ROTATION_STRATEGY: 'random-ish' } });
-            assert.equal(started, false, `the proxy started with ROTATION_STRATEGY=random-ish:\n${output}`);
-            assert.ok(code !== null && code !== 0, `exit code ${code}:\n${output}`);
-            assert.match(output, /ROTATION_STRATEGY.*random-ish/);
-            assert.match(output, /round-robin.*least-used.*quota-aware/);
-        }
-    );
+    it('rejects an unknown strategy at startup with a clear message', async () => {
+        const { code, started, output } = await runUntilExit({ env: { ROTATION_STRATEGY: 'random-ish' } });
+        assert.equal(started, false, `the proxy started with ROTATION_STRATEGY=random-ish:\n${output}`);
+        assert.ok(code !== null && code !== 0, `exit code ${code}:\n${output}`);
+        assert.match(output, /ROTATION_STRATEGY.*random-ish/);
+        assert.match(output, /round-robin.*least-used.*quota-aware/);
+    });
 });
 
 // ---------------------------------------------------------------------------
