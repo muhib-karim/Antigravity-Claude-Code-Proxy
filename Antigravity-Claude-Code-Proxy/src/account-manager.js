@@ -4,6 +4,7 @@
  * automatic failover, and smart cooldown for rate-limited accounts.
  */
 
+import crypto from 'crypto';
 import { readFile, writeFile, mkdir, access } from 'fs/promises';
 import { constants as fsConstants } from 'fs';
 import { dirname } from 'path';
@@ -37,6 +38,7 @@ export class AccountManager {
     // Per-account caches
     #tokenCache = new Map(); // email -> { token, extractedAt }
     #projectCache = new Map(); // email -> projectId
+    #quotaCache = new Map(); // email -> { modelId -> { remainingFraction, resetTime } }
 
     constructor(configPath = ACCOUNT_CONFIG_PATH) {
         this.#configPath = configPath;
@@ -727,6 +729,60 @@ export class AccountManager {
                 lastUsed: a.lastUsed
             }))
         };
+    }
+
+    /**
+     * Store the last known quota table for an account (from /account-limits or rotation).
+     * @param {string} email - Account email
+     * @param {Object<string, {remainingFraction: number|null, resetTime: string|null}>} quotas - Per-model quotas
+     */
+    setQuotas(email, quotas) {
+        this.#quotaCache.set(email, { ...(quotas || {}) });
+    }
+
+    /**
+     * Last known quotas for an account.
+     * @param {string} email - Account email
+     * @returns {Object<string, {remainingFraction: number|null, resetTime: string|null}>|null}
+     */
+    getQuotas(email) {
+        return this.#quotaCache.get(email) ?? null;
+    }
+
+    /**
+     * Prometheus samples for the per-account quota gauge. Accounts without quota data report
+     * model "*" at 1 (unknown is treated as full); the account label is a short hash of the
+     * email, so no account identity reaches the metrics output.
+     * @returns {Array<{labels: {account: string, model: string}, value: number}>}
+     */
+    getQuotaSamples() {
+        const samples = [];
+        for (const account of this.#accounts) {
+            const label = crypto.createHash('sha256').update(account.email).digest('hex').slice(0, 8);
+            const entries = Object.entries(this.#quotaCache.get(account.email) || {});
+            if (entries.length === 0) {
+                samples.push({ labels: { account: label, model: '*' }, value: 1 });
+                continue;
+            }
+            for (const [model, info] of entries) {
+                const ratio = typeof info?.remainingFraction === 'number' ? info.remainingFraction : 1;
+                samples.push({ labels: { account: label, model }, value: ratio });
+            }
+        }
+        return samples;
+    }
+
+    /**
+     * Operator-facing summary of each configured account (no credentials).
+     * @returns {Array<{email: string, state: 'available'|'rate_limited'|'invalid', rateLimitResetTime: number|null, quota: Object|null}>}
+     */
+    getAccountDetails() {
+        return this.#accounts.map(account => ({
+            email: account.email,
+            state: account.isInvalid ? 'invalid' : account.isRateLimited ? 'rate_limited' : 'available',
+            rateLimitResetTime: account.rateLimitResetTime ?? null,
+            quota: this.getQuotas(account.email)
+        }));
     }
 
     /**
