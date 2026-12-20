@@ -466,6 +466,7 @@ export async function sendMessage(anthropicRequest, accountManager) {
                         clearRequestTimeout(timeoutId);
 
                         if (!response.ok) {
+                            metrics.upstreamErrors.inc({ status: response.status });
                             const errorText = await response.text();
                             console.log(`[CloudCode] Error at ${endpoint}: ${response.status} - ${redactString(errorText.slice(0, 500))}`);
                             const error = upstreamError(response, errorText);
@@ -784,6 +785,7 @@ export async function* sendMessageStream(anthropicRequest, accountManager) {
                     // Don't clear timeout yet for streaming - we'll let it run during stream processing
 
                     if (!response.ok) {
+                        metrics.upstreamErrors.inc({ status: response.status });
                         const errorText = await response.text();
                         clearRequestTimeout(timeoutId);
                         console.log(`[CloudCode] Stream error at ${endpoint}: ${response.status} - ${redactString(errorText.slice(0, 500))}`);
@@ -983,6 +985,7 @@ export async function fetchAvailableModels(token) {
             }
 
             if (!response.ok) {
+                metrics.upstreamErrors.inc({ status: response.status });
                 await response.text();
                 console.log(`[CloudCode] fetchAvailableModels error at ${endpoint}: ${response.status}`);
                 continue;

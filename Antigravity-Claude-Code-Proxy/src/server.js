@@ -20,7 +20,7 @@ import { mapError, toHttpStatus } from './http/error-mapper.js';
 import { validateMessagesRequest, validateRoutingHeaders } from './http/validation.js';
 import { securityHeaders } from './http/security.js';
 import { detectModelSwitch } from './http/model-switch.js';
-import { registry, metricsMiddleware, setAccountCollector } from './http/metrics.js';
+import { registry, metricsMiddleware, setAccountCollector, setQuotaCollector } from './http/metrics.js';
 import { RequestValidationError, ApiError, BackendUnavailableError, connectionErrorCode } from './errors.js';
 import { parseRetryAfter } from './resilience/backoff.js';
 import { redactString, redactUrl } from './utils/redact.js';
@@ -105,6 +105,7 @@ setAccountCollector(() => {
         { labels: { state: 'invalid' }, value: status.invalid }
     ];
 });
+setQuotaCollector(() => accountManager.getQuotaSamples());
 
 /**
  * Append the proxy's model note to a system prompt without losing its shape:
@@ -958,6 +959,7 @@ app.get('/health', async (req, res) => {
             available: status.available,
             rateLimited: status.rateLimited,
             invalid: status.invalid,
+            accountDetails: accountManager.getAccountDetails(),
             timestamp: new Date().toISOString()
         });
     } catch (error) {
@@ -1016,7 +1018,9 @@ app.get('/account-limits', async (req, res) => {
         // Process results
         const accountLimits = results.map((result, index) => {
             if (result.status === 'fulfilled') {
-                return result.value;
+                const limit = result.value;
+                if (limit.status === 'ok') accountManager.setQuotas(limit.email, limit.models);
+                return limit;
             } else {
                 return {
                     email: allAccounts[index].email,

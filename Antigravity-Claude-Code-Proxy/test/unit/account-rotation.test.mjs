@@ -172,4 +172,41 @@ describe('AccountManager cooldown and rotation', () => {
         m.markInvalid('nobody@example.test');
         assert.equal(m.getStatus().available, 3);
     });
+
+    it('caches quotas per account and exposes them for the metrics gauge', async () => {
+        const m = await managerWith();
+        const before = m.getQuotaSamples();
+        assert.equal(before.length, 3, 'one sample per account before any quota is known');
+        assert.ok(before.every(s => s.value === 1 && s.labels.model === '*'));
+        assert.ok(
+            before.every(s => !s.labels.account.includes('@')),
+            'labels are sanitized'
+        );
+
+        m.setQuotas('a@example.test', { 'gemini-3-flash': { remainingFraction: 0.25, resetTime: null } });
+        assert.deepEqual(m.getQuotas('a@example.test'), {
+            'gemini-3-flash': { remainingFraction: 0.25, resetTime: null }
+        });
+        const samples = m.getQuotaSamples();
+        assert.ok(
+            samples.some(s => s.labels.account === 'a' && s.labels.model === 'gemini-3-flash' && s.value === 0.25)
+        );
+    });
+
+    it('summarises each account for /health without credentials', async () => {
+        const m = await managerWith();
+        m.markInvalid('c@example.test', 'revoked');
+        const details = m.getAccountDetails();
+        assert.equal(details.length, 3);
+        assert.deepEqual(
+            details.map(d => [d.email, d.state]),
+            [
+                ['a@example.test', 'available'],
+                ['b@example.test', 'available'],
+                ['c@example.test', 'invalid']
+            ]
+        );
+        assert.ok(details.every(d => 'rateLimitResetTime' in d && 'quota' in d));
+        assert.ok(!JSON.stringify(details).includes('k-a'), 'no API keys in /health details');
+    });
 });

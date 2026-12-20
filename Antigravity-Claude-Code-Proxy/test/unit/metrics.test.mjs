@@ -3,7 +3,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { Registry, createMetricsMiddleware } from '../../src/http/metrics.js';
+import { Registry, createMetricsMiddleware, metrics, registry, setQuotaCollector } from '../../src/http/metrics.js';
 
 describe('Registry', () => {
     it('renders counters with HELP/TYPE lines and labels', () => {
@@ -130,5 +130,29 @@ describe('createMetricsMiddleware', () => {
         );
         listeners.finish();
         assert.match(r.render(), /route="unmatched",status="404"/);
+    });
+});
+
+describe('proxy instruments', () => {
+    it('registers the upstream error counter by status', () => {
+        metrics.upstreamErrors.inc({ status: '429' });
+        const text = registry.render();
+        assert.match(text, /^# TYPE proxy_upstream_errors_total counter$/m);
+        assert.match(text, /^proxy_upstream_errors_total\{status="429"\} [1-9]\d*$/m);
+    });
+
+    it('renders the per-account quota gauge from the injected collector', () => {
+        setQuotaCollector(() => [
+            { labels: { account: 'a', model: 'gemini-3-flash' }, value: 0.5 },
+            { labels: { account: 'b', model: '*' }, value: 1 }
+        ]);
+        try {
+            const text = registry.render();
+            assert.match(text, /^# TYPE proxy_account_quota_remaining_ratio gauge$/m);
+            assert.match(text, /^proxy_account_quota_remaining_ratio\{account="a",model="gemini-3-flash"\} 0.5$/m);
+            assert.match(text, /^proxy_account_quota_remaining_ratio\{account="b",model="\*"\} 1$/m);
+        } finally {
+            setQuotaCollector(() => []);
+        }
     });
 });
