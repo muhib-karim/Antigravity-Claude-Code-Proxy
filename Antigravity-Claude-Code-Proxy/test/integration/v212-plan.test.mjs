@@ -621,26 +621,17 @@ describe('v2.12 plan items 4 and 5: CI workflows', () => {
         assert.ok(readWorkflows().length > 0, 'no .github/workflows/*.yml found');
     });
 
-    it(
-        'publishes a multi-arch image to GHCR with SBOM and provenance',
-        { todo: 'v2.12 plan item 4: no GHCR multi-arch publish workflow yet' },
-        () => {
-            const publishing = readWorkflows().filter(
-                w => /ghcr\.io/.test(w.text) && /^\s*push:\s*true\b/m.test(w.text)
-            );
-            assert.ok(publishing.length > 0, 'a workflow pushes to ghcr.io');
-            const { text } = publishing[0];
-            assert.match(text, /docker\/setup-qemu-action/);
-            assert.match(text, /docker\/setup-buildx-action/);
-            assert.match(
-                text,
-                /platforms:\s*\S*linux\/amd64\S*linux\/arm64|platforms:\s*\S*linux\/arm64\S*linux\/amd64/
-            );
-            assert.match(text, /^\s*sbom:\s*true\b/m);
-            assert.match(text, /^\s*provenance:\s*(true|mode=max)\b/m);
-            assert.match(text, /^\s*packages:\s*write\b/m);
-        }
-    );
+    it('publishes a multi-arch image to GHCR with SBOM and provenance', () => {
+        const publishing = readWorkflows().filter(w => /ghcr\.io/.test(w.text) && /^\s*push:\s*true\b/m.test(w.text));
+        assert.ok(publishing.length > 0, 'a workflow pushes to ghcr.io');
+        const { text } = publishing[0];
+        assert.match(text, /docker\/setup-qemu-action/);
+        assert.match(text, /docker\/setup-buildx-action/);
+        assert.match(text, /platforms:\s*\S*linux\/amd64\S*linux\/arm64|platforms:\s*\S*linux\/arm64\S*linux\/amd64/);
+        assert.match(text, /^\s*sbom:\s*true\b/m);
+        assert.match(text, /^\s*provenance:\s*(true|mode=max)\b/m);
+        assert.match(text, /^\s*packages:\s*write\b/m);
+    });
 
     it('runs the offline smoke tests on Windows', { todo: 'v2.12 plan item 5: no Windows smoke CI job yet' }, () => {
         const windows = readWorkflows().filter(
