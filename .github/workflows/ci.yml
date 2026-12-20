@@ -77,6 +77,60 @@ jobs:
           path: Antigravity-Claude-Code-Proxy/coverage/
           retention-days: 14
 
+  windows:
+    name: Windows smoke (PowerShell setup + offline tests)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Antigravity-Claude-Code-Proxy/package-lock.json
+      - name: Install dependencies
+        working-directory: Antigravity-Claude-Code-Proxy
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        # --ignore-scripts: better-sqlite3 has no prebuilt binding for every Node release on
+        # windows-latest and building it needs Visual Studio; the smoke tests do not load the
+        # native binding (it is only used to import an existing Antigravity database).
+        run: npm ci --ignore-scripts
+      - name: PowerShell setup script parses and loads
+        shell: pwsh
+        working-directory: .
+        run: |
+          $tokens = $null
+          $errors = $null
+          $script = (Resolve-Path 'scripts/setup/antigravity-profile.ps1').Path
+          [System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
+          . $script
+          if ($env:ANTHROPIC_BASE_URL -ne 'http://localhost:8080') { throw 'ANTHROPIC_BASE_URL was not set' }
+          if ($env:ANTHROPIC_API_KEY -ne 'antigravity-proxy') { throw 'ANTHROPIC_API_KEY was not set' }
+          if (-not (Get-Alias startproxy -ErrorAction SilentlyContinue)) { throw 'startproxy alias was not defined' }
+          if (-not (Get-Command Start-AntigravityProxy -ErrorAction SilentlyContinue)) { throw 'Start-AntigravityProxy function was not defined' }
+      - name: Batch setup helpers are present
+        shell: pwsh
+        working-directory: .
+        run: |
+          $files = @(Get-ChildItem 'scripts/setup' -File | Where-Object { $_.Extension -in '.bat', '.ps1' })
+          if ($files.Count -eq 0) { throw 'no setup scripts found' }
+          if ($files | Where-Object { $_.Length -eq 0 }) { throw 'empty setup script found' }
+      - name: Offline smoke tests (Windows)
+        working-directory: Antigravity-Claude-Code-Proxy
+        shell: pwsh
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: |
+          $tests = Get-ChildItem 'tests/smoke/*.test.mjs' | ForEach-Object { $_.FullName }
+          node --test --test-concurrency=1 @tests
+
   secrets:
     name: gitleaks
     runs-on: ubuntu-latest

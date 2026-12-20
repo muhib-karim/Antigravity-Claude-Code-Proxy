@@ -633,7 +633,7 @@ describe('v2.12 plan items 4 and 5: CI workflows', () => {
         assert.match(text, /^\s*packages:\s*write\b/m);
     });
 
-    it('runs the offline smoke tests on Windows', { todo: 'v2.12 plan item 5: no Windows smoke CI job yet' }, () => {
+    it('runs the offline smoke tests on Windows', () => {
         const windows = readWorkflows().filter(
             w =>
                 /runs-on:\s*\$?\{?\{?[^\n]*windows-(latest|20\d\d)/.test(w.text) || /os:\s*\[[^\]]*windows/.test(w.text)
