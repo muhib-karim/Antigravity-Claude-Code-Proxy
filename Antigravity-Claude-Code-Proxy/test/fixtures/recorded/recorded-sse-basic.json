@@ -1,0 +1,73 @@
+{
+  "name": "recorded-sse-basic",
+  "recordedAt": "2026-12-20T20:28:41.532Z",
+  "request": {
+    "body": {
+      "model": "gemini-3-flash",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Say hello"
+        }
+      ],
+      "max_tokens": 32,
+      "stream": true,
+      "system": "\n[SYSTEM INFO: You are currently running on gemini-3-flash via Antigravity Claude Proxy.]"
+    },
+    "headers": {
+      "content-type": "application/json"
+    }
+  },
+  "upstream": [
+    {
+      "url": "/v1internal:streamGenerateContent?alt=sse",
+      "method": "POST",
+      "requestHeaders": {
+        "Authorization": "[REDACTED]",
+        "Content-Type": "application/json",
+        "User-Agent": "antigravity/2.5.5 linux/arm64",
+        "X-Goog-Api-Client": "google-cloud-sdk vscode_cloudshelleditor/0.1",
+        "Client-Metadata": "{\"ideType\":\"IDE_UNSPECIFIED\",\"platform\":\"PLATFORM_UNSPECIFIED\",\"pluginType\":\"GEMINI\"}",
+        "Accept": "text/event-stream"
+      },
+      "requestBody": {
+        "project": "mock-project",
+        "model": "gemini-3-flash",
+        "request": {
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "Say hello"
+                }
+              ]
+            }
+          ],
+          "generationConfig": {
+            "maxOutputTokens": 32
+          },
+          "systemInstruction": {
+            "parts": [
+              {
+                "text": "\n[SYSTEM INFO: You are currently running on gemini-3-flash via Antigravity Claude Proxy.]"
+              }
+            ]
+          },
+          "sessionId": "6d995dba1af0373913b98421f7b82532"
+        },
+        "userAgent": "antigravity",
+        "requestId": "agent-5c1161b1-7fa8-46b4-8d73-b16f9b77cbee"
+      },
+      "status": 200,
+      "headers": {
+        "connection": "keep-alive",
+        "content-type": "text/event-stream",
+        "date": "Sun, 20 Dec 2026 20:28:41 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked"
+      },
+      "body": "data: {\"response\":{\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"Hello from the \"}]}}]}}\n\ndata: {\"response\":{\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"recorded fixture!\"}]},\"finishReason\":\"STOP\"}],\"usageMetadata\":{\"promptTokenCount\":12,\"candidatesTokenCount\":6}}}\n\n"
+    }
+  ]
+}

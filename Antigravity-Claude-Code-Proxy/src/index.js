@@ -6,8 +6,26 @@
 // Must stay the first import: tokens, API keys and cookies never reach stdout/stderr
 import './utils/install-redaction.js';
 import app from './server.js';
+import { resolve } from 'node:path';
 import { DEFAULT_PORT, DEFAULT_HOST, SHUTDOWN_TIMEOUT_MS } from './constants.js';
 import { createGracefulShutdown } from './http/shutdown.js';
+import { configureRecorder } from './http/recorder.js';
+
+// --record [dir] captures each Anthropic request and its upstream exchange as a replayable fixture
+const argv = process.argv.slice(2);
+const recordFlag = argv.find(arg => arg === '--record' || arg.startsWith('--record='));
+if (recordFlag) {
+    const value = recordFlag.includes('=')
+        ? recordFlag.slice(recordFlag.indexOf('=') + 1)
+        : argv[argv.indexOf(recordFlag) + 1];
+    if (!value || value.startsWith('--')) {
+        console.error('[Recorder] --record requires a directory: node src/index.js --record <dir>');
+        process.exit(1);
+    }
+    const recordDir = resolve(value);
+    configureRecorder(recordDir);
+    console.log(`[Recorder] Recording upstream exchanges to ${recordDir}`);
+}
 
 const PORT = process.env.PORT || DEFAULT_PORT;
 const HOST = DEFAULT_HOST;
