@@ -37,6 +37,7 @@ import { metrics } from './http/metrics.js';
 import { unsupportedVersionHint } from './http/error-mapper.js';
 import { createSseTranslator, extractSseDataFrames } from './utils/proxy-fast.js';
 import { redactString } from './utils/redact.js';
+import { isRecording, writeRecordedFixture } from './http/recorder.js';
 
 /**
  * Create an AbortController with timeout
@@ -351,6 +352,62 @@ function buildHeaders(token, model, accept = 'application/json') {
 }
 
 /**
+ * Flatten a fetch Headers object to a plain record for fixture storage.
+ * @param {Headers} headers
+ * @returns {Record<string, string>}
+ */
+function headersToObject(headers) {
+    /** @type {Record<string, string>} */
+    const out = {};
+    for (const [key, value] of headers.entries()) out[key] = value;
+    return out;
+}
+
+/**
+ * Upstream path + query of a request URL (no host, no credentials).
+ * @param {string} url
+ * @returns {string}
+ */
+function recordedUrl(url) {
+    try {
+        const parsed = new URL(url);
+        return `${parsed.pathname}${parsed.search}`;
+    } catch {
+        return url;
+    }
+}
+
+/**
+ * When recording, split the upstream body so the proxy and the fixture recorder each read a copy.
+ * @param {Response} response
+ * @returns {{response: Response, captured: Promise<string>}}
+ */
+function teeForRecording(response) {
+    if (!isRecording() || !response.body) return { response, captured: Promise.resolve('') };
+    const [forProxy, forRecord] = response.body.tee();
+    return {
+        response: new Response(forProxy, { status: response.status, headers: response.headers }),
+        captured: new Response(forRecord).text()
+    };
+}
+
+/**
+ * Persist the recorded exchanges for one client request (no-op unless --record is active).
+ * @param {object} anthropicRequest
+ * @param {object[]} exchanges
+ * @param {any} accountManager
+ * @returns {Promise<void>}
+ */
+async function flushRecordedFixture(anthropicRequest, exchanges, accountManager) {
+    if (!isRecording() || exchanges.length === 0) return;
+    try {
+        await writeRecordedFixture({ request: anthropicRequest, exchanges, accountManager });
+    } catch (error) {
+        console.error('[Recorder] Could not write fixture:', error.message);
+    }
+}
+
+/**
  * Send a non-streaming request to Cloud Code with multi-account support
  * Uses SSE endpoint for thinking models (non-streaming doesn't return thinking blocks)
  *
@@ -379,6 +436,8 @@ export async function sendMessage(anthropicRequest, accountManager) {
 
     let transientRetries = 0;
     let authRetried = false;
+    const exchanges = [];
+    try {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
         throwIfClientGone(anthropicRequest.signal);
         // Use sticky account selection for cache continuity
@@ -457,17 +516,36 @@ export async function sendMessage(anthropicRequest, accountManager) {
                     // models) may take longer to read than REQUEST_TIMEOUT and must not be cut off.
                     const { controller, timeoutId } = createTimeoutController();
                     try {
+                        const requestHeaders = buildHeaders(
+                            token,
+                            model,
+                            isThinking ? 'text/event-stream' : 'application/json'
+                        );
                         const response = await fetch(url, {
                             method: 'POST',
-                            headers: buildHeaders(token, model, isThinking ? 'text/event-stream' : 'application/json'),
+                            headers: requestHeaders,
                             body: JSON.stringify(payload),
                             signal: withClientSignal(controller.signal, anthropicRequest.signal)
                         });
                         clearRequestTimeout(timeoutId);
+                        const exchange = {
+                            url: recordedUrl(url),
+                            method: 'POST',
+                            requestHeaders,
+                            requestBody: payload
+                        };
 
                         if (!response.ok) {
                             metrics.upstreamErrors.inc({ status: response.status });
                             const errorText = await response.text();
+                            if (isRecording()) {
+                                exchanges.push({
+                                    ...exchange,
+                                    status: response.status,
+                                    headers: headersToObject(response.headers),
+                                    body: errorText
+                                });
+                            }
                             console.log(`[CloudCode] Error at ${endpoint}: ${response.status} - ${redactString(errorText.slice(0, 500))}`);
                             const error = upstreamError(response, errorText);
                             // Before any status handling: a rejected client version is final for every
@@ -500,11 +578,33 @@ export async function sendMessage(anthropicRequest, accountManager) {
 
                         // For thinking models, parse SSE and accumulate all parts
                         if (isThinking) {
-                            return await parseThinkingSSEResponse(response, anthropicRequest.model);
+                            const capture = teeForRecording(response);
+                            const thinkingResult = await parseThinkingSSEResponse(
+                                capture.response,
+                                anthropicRequest.model
+                            );
+                            if (isRecording()) {
+                                exchanges.push({
+                                    ...exchange,
+                                    status: response.status,
+                                    headers: headersToObject(response.headers),
+                                    body: await capture.captured.catch(() => '')
+                                });
+                            }
+                            return thinkingResult;
                         }
 
                         // Non-thinking models use regular JSON
-                        const data = await response.json();
+                        const text = await response.text();
+                        if (isRecording()) {
+                            exchanges.push({
+                                ...exchange,
+                                status: response.status,
+                                headers: headersToObject(response.headers),
+                                body: text
+                            });
+                        }
+                        const data = JSON.parse(text);
                         console.log('[CloudCode] Response received');
                         return convertGoogleToAnthropic(data, anthropicRequest.model);
                     } finally {
@@ -564,6 +664,9 @@ export async function sendMessage(anthropicRequest, accountManager) {
     }
 
     throw new Error('Max retries exceeded');
+    } finally {
+        await flushRecordedFixture(anthropicRequest, exchanges, accountManager);
+    }
 }
 
 /**
@@ -701,6 +804,8 @@ export async function* sendMessageStream(anthropicRequest, accountManager) {
 
     let transientRetries = 0;
     let authRetried = false;
+    const exchanges = [];
+    try {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
         throwIfClientGone(anthropicRequest.signal);
         // Use sticky account selection for cache continuity
@@ -771,10 +876,11 @@ export async function* sendMessageStream(anthropicRequest, accountManager) {
                     const streamTimeoutMs = REQUEST_TIMEOUT_MS * 5; // 5x normal timeout for streaming
                     const { controller, timeoutId } = createTimeoutController(streamTimeoutMs);
                     let response;
+                    const requestHeaders = buildHeaders(token, model, 'text/event-stream');
                     try {
                         response = await fetch(url, {
                             method: 'POST',
-                            headers: buildHeaders(token, model, 'text/event-stream'),
+                            headers: requestHeaders,
                             body: JSON.stringify(payload),
                             signal: withClientSignal(controller.signal, anthropicRequest.signal)
                         });
@@ -783,11 +889,25 @@ export async function* sendMessageStream(anthropicRequest, accountManager) {
                         throw fetchError;
                     }
                     // Don't clear timeout yet for streaming - we'll let it run during stream processing
+                    const exchange = {
+                        url: recordedUrl(url),
+                        method: 'POST',
+                        requestHeaders,
+                        requestBody: payload
+                    };
 
                     if (!response.ok) {
                         metrics.upstreamErrors.inc({ status: response.status });
                         const errorText = await response.text();
                         clearRequestTimeout(timeoutId);
+                        if (isRecording()) {
+                            exchanges.push({
+                                ...exchange,
+                                status: response.status,
+                                headers: headersToObject(response.headers),
+                                body: errorText
+                            });
+                        }
                         console.log(`[CloudCode] Stream error at ${endpoint}: ${response.status} - ${redactString(errorText.slice(0, 500))}`);
                         const error = upstreamError(response, errorText);
                         // Before any status handling: a rejected client version is final (see sendMessage)
@@ -818,9 +938,10 @@ export async function* sendMessageStream(anthropicRequest, accountManager) {
 
                     // Stream the response - yield events as they arrive. Once the client has
                     // received an event, a failure can no longer be retried or sent elsewhere.
+                    const capture = teeForRecording(response);
                     let streamStarted = false;
                     try {
-                        for await (const event of streamSSEResponse(response, anthropicRequest.model)) {
+                        for await (const event of streamSSEResponse(capture.response, anthropicRequest.model)) {
                             streamStarted = true;
                             yield event;
                         }
@@ -829,6 +950,14 @@ export async function* sendMessageStream(anthropicRequest, accountManager) {
                         throw streamError;
                     } finally {
                         clearRequestTimeout(timeoutId);
+                    }
+                    if (isRecording()) {
+                        exchanges.push({
+                            ...exchange,
+                            status: response.status,
+                            headers: headersToObject(response.headers),
+                            body: await capture.captured.catch(() => '')
+                        });
                     }
 
                     console.log('[CloudCode] Stream completed');
@@ -887,6 +1016,9 @@ export async function* sendMessageStream(anthropicRequest, accountManager) {
     }
 
     throw new Error('Max retries exceeded');
+    } finally {
+        await flushRecordedFixture(anthropicRequest, exchanges, accountManager);
+    }
 }
 
 /**
