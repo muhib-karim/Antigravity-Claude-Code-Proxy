@@ -580,47 +580,36 @@ describe('v2.12 plan item 2: configurable rotation strategy', () => {
 // ---------------------------------------------------------------------------
 
 describe('v2.12 plan item 3: record/replay conformance fixtures', () => {
-    it(
-        '--record writes upstream exchanges as fixtures with secrets redacted',
-        { todo: 'v2.12 plan item 3: there is no --record mode' },
-        async () => {
-            const upstream = await startScriptedUpstream();
-            const recordDir = mkdtempSync(join(tmpdir(), 'plan-record-'));
-            const proxy = await spawnProxy({ args: ['--record', recordDir], upstreamUrl: upstream.url });
-            try {
-                await (await postMessages(proxy.baseUrl)).arrayBuffer();
-                const files = readdirSync(recordDir).filter(f => f.endsWith('.json'));
-                assert.ok(files.length >= 1, 'a fixture was recorded');
-                const recorded = readFileSync(join(recordDir, files[0]), 'utf8');
-                assert.ok(
-                    !recorded.includes('token-a') && !recorded.includes('test-client-secret'),
-                    'secrets redacted'
-                );
-                assert.match(recorded, /\[REDACTED\]/);
-                const fixture = JSON.parse(recorded);
-                assert.ok(fixture.request && fixture.upstream, 'fixture has the request and the upstream exchange');
-            } finally {
-                await proxy.stop();
-                await upstream.close();
-                rmSync(recordDir, { recursive: true, force: true });
-            }
+    it('--record writes upstream exchanges as fixtures with secrets redacted', async () => {
+        const upstream = await startScriptedUpstream();
+        const recordDir = mkdtempSync(join(tmpdir(), 'plan-record-'));
+        const proxy = await spawnProxy({ args: ['--record', recordDir], upstreamUrl: upstream.url });
+        try {
+            await (await postMessages(proxy.baseUrl)).arrayBuffer();
+            const files = readdirSync(recordDir).filter(f => f.endsWith('.json'));
+            assert.ok(files.length >= 1, 'a fixture was recorded');
+            const recorded = readFileSync(join(recordDir, files[0]), 'utf8');
+            assert.ok(!recorded.includes('token-a') && !recorded.includes('test-client-secret'), 'secrets redacted');
+            assert.match(recorded, /\[REDACTED\]/);
+            const fixture = JSON.parse(recorded);
+            assert.ok(fixture.request && fixture.upstream, 'fixture has the request and the upstream exchange');
+        } finally {
+            await proxy.stop();
+            await upstream.close();
+            rmSync(recordDir, { recursive: true, force: true });
         }
-    );
+    });
 
-    it(
-        'recorded fixtures are replayed by the conformance suite',
-        { todo: 'v2.12 plan item 3: no recorded fixtures or replay harness yet (fixtures are synthetic)' },
-        async () => {
-            const recordedDir = join(PACKAGE_ROOT, 'test', 'fixtures', 'recorded');
-            assert.ok(existsSync(recordedDir), 'test/fixtures/recorded exists');
-            assert.ok(
-                readdirSync(recordedDir).some(f => f.endsWith('.json')),
-                'at least one recorded fixture'
-            );
-            const replay = await import(pathToFileURL(join(PACKAGE_ROOT, 'test', 'helpers', 'replay.mjs')).href);
-            assert.equal(typeof replay.replayFixture, 'function');
-        }
-    );
+    it('recorded fixtures are replayed by the conformance suite', async () => {
+        const recordedDir = join(PACKAGE_ROOT, 'test', 'fixtures', 'recorded');
+        assert.ok(existsSync(recordedDir), 'test/fixtures/recorded exists');
+        assert.ok(
+            readdirSync(recordedDir).some(f => f.endsWith('.json')),
+            'at least one recorded fixture'
+        );
+        const replay = await import(pathToFileURL(join(PACKAGE_ROOT, 'test', 'helpers', 'replay.mjs')).href);
+        assert.equal(typeof replay.replayFixture, 'function');
+    });
 });
 
 // ---------------------------------------------------------------------------
