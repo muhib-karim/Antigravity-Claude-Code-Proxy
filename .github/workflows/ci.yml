@@ -94,7 +94,10 @@ jobs:
         working-directory: Antigravity-Claude-Code-Proxy
         env:
           PUPPETEER_SKIP_DOWNLOAD: 'true'
-        run: npm ci
+        # --ignore-scripts: better-sqlite3 has no prebuilt binding for every Node release on
+        # windows-latest and building it needs Visual Studio; the smoke tests do not load the
+        # native binding (it is only used to import an existing Antigravity database).
+        run: npm ci --ignore-scripts
       - name: PowerShell setup script parses and loads
         shell: pwsh
         run: |
