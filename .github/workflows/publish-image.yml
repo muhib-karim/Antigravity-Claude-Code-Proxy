@@ -1,11 +1,15 @@
 name: Publish Docker image
 
-# Publishes the proxy image to GitHub Container Registry when a GitHub release is published
-# (multi-arch linux/amd64 + linux/arm64, with SBOM and provenance attestations). It can also
-# be run manually from the Actions tab (tag "manual"). Tags come from the release version.
+# Publishes the proxy image to GitHub Container Registry for release tags: when a GitHub release
+# is published and when a vX.Y.Z tag is pushed (a release created by release.yml uses the
+# Actions GITHUB_TOKEN, and events raised by that token do not start new workflow runs, so the
+# tag push is what reliably starts this workflow). Multi-arch linux/amd64 + linux/arm64, with
+# SBOM and provenance attestations. It can also be run manually from the Actions tab.
 on:
   release:
     types: [published]
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       tag:
@@ -16,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: publish-image-${{ github.event.release.tag_name || github.ref }}
+  group: publish-image-${{ github.event.release.tag_name || github.ref_name }}
   cancel-in-progress: false
 
 env:
@@ -59,7 +63,7 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
-            type=raw,value=latest,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
+            type=raw,value=latest,enable=${{ github.event_name != 'workflow_dispatch' && !github.event.release.prerelease }}
             type=raw,value=manual,enable=${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Build and push multi-arch image with SBOM and provenance
