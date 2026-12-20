@@ -189,8 +189,11 @@ describe('AccountManager cooldown and rotation', () => {
         });
         const samples = m.getQuotaSamples();
         assert.ok(
-            samples.some(s => s.labels.account === 'a' && s.labels.model === 'gemini-3-flash' && s.value === 0.25)
+            samples.some(
+                s => /^[0-9a-f]{8}$/.test(s.labels.account) && s.labels.model === 'gemini-3-flash' && s.value === 0.25
+            )
         );
+        assert.ok(!samples.some(s => s.labels.account.includes('a@example.test')));
     });
 
     it('summarises each account for /health without credentials', async () => {

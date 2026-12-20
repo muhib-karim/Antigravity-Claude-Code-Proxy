@@ -4,6 +4,7 @@
  * automatic failover, and smart cooldown for rate-limited accounts.
  */
 
+import crypto from 'crypto';
 import { readFile, writeFile, mkdir, access } from 'fs/promises';
 import { constants as fsConstants } from 'fs';
 import { dirname } from 'path';
@@ -750,14 +751,14 @@ export class AccountManager {
 
     /**
      * Prometheus samples for the per-account quota gauge. Accounts without quota data report
-     * model "*" at 1 (unknown is treated as full); the account label is the local part of the
-     * email, so the domain never reaches the metrics output.
+     * model "*" at 1 (unknown is treated as full); the account label is a short hash of the
+     * email, so no account identity reaches the metrics output.
      * @returns {Array<{labels: {account: string, model: string}, value: number}>}
      */
     getQuotaSamples() {
         const samples = [];
         for (const account of this.#accounts) {
-            const label = account.email.split('@')[0].replace(/[^A-Za-z0-9_.-]/g, '_');
+            const label = crypto.createHash('sha256').update(account.email).digest('hex').slice(0, 8);
             const entries = Object.entries(this.#quotaCache.get(account.email) || {});
             if (entries.length === 0) {
                 samples.push({ labels: { account: label, model: '*' }, value: 1 });
