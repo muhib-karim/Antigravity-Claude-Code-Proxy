@@ -26,6 +26,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/muhib-karim/Antigravity-Claude-Code-Proxy" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/node-22%20%7C%2024-339933?logo=node.js&amp;logoColor=white" alt="Node.js 22 and 24">
   <a href="Antigravity-Claude-Code-Proxy/Dockerfile"><img src="https://img.shields.io/badge/docker-non--root%20image-2496ED?logo=docker&amp;logoColor=white" alt="Docker image (non-root)"></a>
+  <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/pkgs/container/antigravity-claude-code-proxy"><img src="https://img.shields.io/badge/ghcr.io-multi--arch-2496ED?logo=docker&amp;logoColor=white" alt="GHCR image (amd64 + arm64)"></a>
+  <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/windows-verified-0078D4?logo=windows&amp;logoColor=white" alt="Windows verified in CI"></a>
   <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/releases"><img src="https://img.shields.io/github/downloads/muhib-karim/Antigravity-Claude-Code-Proxy/total?style=for-the-badge&color=22C55E&label=Total%20Downloads" alt="Total Downloads"></a>
   <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/stargazers"><img src="https://img.shields.io/github/stars/muhib-karim/Antigravity-Claude-Code-Proxy?style=for-the-badge&color=FBBF24&label=Stars" alt="GitHub Stars"></a>
   <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/network/members"><img src="https://img.shields.io/github/forks/muhib-karim/Antigravity-Claude-Code-Proxy?style=for-the-badge&color=38BDF8&label=Forks" alt="GitHub Forks"></a>
@@ -63,17 +65,17 @@ Antigravity Claude Code Proxy is a local Node.js/Express gateway. It speaks the 
 
 - **Anthropic-compatible API**: `/v1/messages` (streaming and non-streaming), `/v1/messages/count_tokens` and `/v1/models`.
 - **Two-way format translation** (`src/format/`): messages, system prompts, images/documents, tool calls and results, and thinking blocks with signature handling. Also includes a JSON-schema sanitizer for tool definitions the Cloud Code API would otherwise reject.
-- **Multi-account handling**: Google accounts added through OAuth are stored owner-only (`0600`). Requests use a sticky account for caching, accounts are rotated with cool-downs when rate-limited, and requests fail over when a token refresh fails.
+- **Multi-account handling**: Google accounts added through OAuth are stored owner-only (`0600`). Requests use a sticky account for caching by default; `ROTATION_STRATEGY` selects `sticky` | `round-robin` | `least-used` | `quota-aware`. A 429 cools the account down for the upstream `Retry-After` (or reset time), and requests fail over when a token refresh fails.
 - **Model routing**: 37 built-in short aliases (`flash`, `pro`, `opus`, …), a global model override (`/active-model`), and per-session models via the `X-Session-ID` header (`/session-model`).
 - **Web dashboard** at `/dashboard`: accounts, quotas, usage per model, sessions and model switching.
 - **Local-only by default**: binds to `127.0.0.1` and refuses foreign `Origin` headers and DNS-rebinding style `Host` headers.
 - **CLI** (`bin/cli.js`): start the server and manage accounts (`add`, `list`, `remove`, `verify`, `clear`). `scripts/doctor.js` runs a setup self-check.
 - **Resilient upstream calls** (v2.11.0): exponential backoff with jitter, `Retry-After` honoured, bounded timeouts, no replay of a started stream, cancellation when the client disconnects, and graceful shutdown that drains open streams.
-- **Operable**: `/livez`, `/readyz` and Prometheus `/metrics`; a multi-stage Docker image that runs as a non-root user.
-- **Verified offline**: a 41-fixture Anthropic conformance suite plus unit and integration tests (412 in total) run against a mock upstream on every push.
+- **Operable**: `/livez`, `/readyz`, a richer `/health` with per-account details, and Prometheus `/metrics` (requests, latency histogram, upstream retries and errors, account states, per-account quota ratios). A multi-stage Docker image runs as a non-root user and is published to GHCR for amd64 and arm64 on release, with SBOM and provenance attestations.
+- **Verified offline**: a 41-fixture synthetic Anthropic conformance suite plus recorded replay fixtures, and unit and integration tests (431 in total, no `todo` placeholders) run against a mock upstream on every push, including a `windows-latest` smoke job.
 - **Status bar extension** ([`Claude-Proxy-Extension`](https://github.com/muhib-karim/Claude-Proxy-Extension) — 10.5k+ downloads on [Open VSX](https://open-vsx.org/extension/ai-dev-2024/claude-proxy-status)) for VS Code-based editors. It shows the active model and quotas and allows one-click switching.
 
-> **Verification scope.** CI runs lint, format and type checks, the offline suites under an 80% coverage gate on Node 22 and 24 against mocked upstreams, a Docker build and smoke run, CodeQL, secret scanning and a runtime dependency audit. Those checks do not establish current access to every remote model or account. Provider names and model identifiers can change; verify the configured provider before relying on it.
+> **Verification scope.** CI runs lint, format and type checks, the offline suites under an 80% coverage gate on Node 22 and 24 against mocked upstreams, a Docker build and smoke run, a Windows smoke job, CodeQL, secret scanning and a runtime dependency audit. Those checks do not establish current access to every remote model or account. Provider names and model identifiers can change; verify the configured provider before relying on it.
 >
 > The gateway runs locally, but prompts and code sent for inference are forwarded to the configured provider. Account credentials, OAuth setup and provider quotas are your responsibility. Do not publish credentials, logs with tokens, or real account screenshots in a public issue. A static showcase or mocked test is not a live-provider benchmark.
 
@@ -116,7 +118,17 @@ Everything below was added in this repository on top of that base (`C` = commit,
 | Security | Loopback bind, Origin/Host (DNS-rebinding) checks, `0600` account files, OAuth secret moved to env, Puppeteer made optional | [C 9244ca4](https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/commit/9244ca4) |
 | Docs | Project website on GitHub Pages | [C c97a889](https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/commit/c97a889), [`site/`](site/) |
 
-**v2.11.0 (this release)**
+**v2.12.0 (this release)**
+
+| Area | Added | Where |
+|---|---|---|
+| Observability | `proxy_upstream_errors_total{status}` counter, `proxy_account_quota_remaining_ratio{account,model}` gauge (account labels are short email hashes) and an `accountDetails` array in `/health` with each account's state, cooldown and cached quota | [`src/http/metrics.js`](Antigravity-Claude-Code-Proxy/src/http/metrics.js), [`src/server.js`](Antigravity-Claude-Code-Proxy/src/server.js), [`src/account-manager.js`](Antigravity-Claude-Code-Proxy/src/account-manager.js) |
+| Account rotation | `ROTATION_STRATEGY` (`sticky` default, `round-robin`, `least-used`, `quota-aware`), quota-aware selection from `fetchAvailableModels` with a `QUOTA_CACHE_TTL` cache, cooldowns that honour `Retry-After` | [`src/account-manager.js`](Antigravity-Claude-Code-Proxy/src/account-manager.js), [`src/constants.js`](Antigravity-Claude-Code-Proxy/src/constants.js) |
+| Record/replay conformance | `--record <dir>` captures Anthropic requests and upstream exchanges (SSE streams included) as JSON fixtures with secrets redacted; `test/helpers/replay.mjs` replays them end to end through `POST /v1/messages` | [`src/http/recorder.js`](Antigravity-Claude-Code-Proxy/src/http/recorder.js), [`test/helpers/replay.mjs`](Antigravity-Claude-Code-Proxy/test/helpers/replay.mjs), [`test/conformance/recorded.test.mjs`](Antigravity-Claude-Code-Proxy/test/conformance/recorded.test.mjs) |
+| Docker publish | `.github/workflows/publish-image.yml` publishes the multi-arch image (`linux/amd64`, `linux/arm64`) to GHCR on release with SBOM and provenance (`mode=max`) | [`.github/workflows/publish-image.yml`](.github/workflows/publish-image.yml) |
+| Windows CI | `windows-latest` smoke job parses and loads the PowerShell setup profile, checks the batch helpers and runs the offline smoke tests | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+
+**v2.11.0**
 
 | Area | Added | Where |
 |---|---|---|
@@ -166,26 +178,37 @@ export ANTHROPIC_API_KEY="antigravity-proxy"
 claude
 ```
 
-On Windows (PowerShell, not verified in CI):
+On Windows (PowerShell, verified in CI):
 
 ```powershell
 [Environment]::SetEnvironmentVariable("ANTHROPIC_BASE_URL", "http://localhost:8080", "User")
 [Environment]::SetEnvironmentVariable("ANTHROPIC_API_KEY", "antigravity-proxy", "User")
 ```
 
-Optional background service: `pm2 start src/index.js --name antigravity-proxy && pm2 save`. The Windows batch helpers in `scripts/setup/` (PM2 registration, start-up on login) are Windows-only and are not verified in CI.
+The `windows-latest` CI job parses and loads `scripts/setup/antigravity-profile.ps1` (which sets `ANTHROPIC_BASE_URL`, `ANTHROPIC_API_KEY`, the `startproxy` alias and `Start-AntigravityProxy`), checks that the batch helpers exist, and runs the offline smoke tests on Windows.
+
+Optional background service: `pm2 start src/index.js --name antigravity-proxy && pm2 save`. The Windows batch helpers in `scripts/setup/` (PM2 registration, start-up on login) are Windows-only; CI checks that they are present, not that they run.
 
 ### Run with Docker
 
-The image is multi-stage, runs as the unprivileged `node` user, keeps accounts and logs in the `/data` volume, and has a healthcheck on `/livez`. CI builds it and smoke-runs it on every push; it is not published to a registry, so build it locally:
+The image is multi-stage, runs as the unprivileged `node` user, keeps accounts and logs in the `/data` volume, and has a healthcheck on `/livez`. CI builds and smoke-runs it on every push. Every published GitHub release publishes the image to GitHub Container Registry for `linux/amd64` and `linux/arm64`, with an SBOM and a provenance attestation (`mode=max`):
+
+```bash
+docker pull ghcr.io/muhib-karim/antigravity-claude-code-proxy:latest
+docker run -d --name agp -p 127.0.0.1:8080:8080 -v agp-data:/data \
+  -e GOOGLE_OAUTH_CLIENT_SECRET="<your OAuth client secret>" \
+  ghcr.io/muhib-karim/antigravity-claude-code-proxy:latest
+curl http://127.0.0.1:8080/readyz   # 503 until an account exists in /data/accounts.json
+docker stop agp                     # SIGTERM: in-flight streams drain, then exit 0
+```
+
+Or build it locally:
 
 ```bash
 docker build -t antigravity-claude-code-proxy Antigravity-Claude-Code-Proxy
 docker run -d --name agp -p 127.0.0.1:8080:8080 -v agp-data:/data \
   -e GOOGLE_OAUTH_CLIENT_SECRET="<your OAuth client secret>" \
   antigravity-claude-code-proxy
-curl http://127.0.0.1:8080/readyz   # 503 until an account exists in /data/accounts.json
-docker stop agp                     # SIGTERM: in-flight streams drain, then exit 0
 ```
 
 Inside the container the proxy listens on `0.0.0.0`, so publish the port on `127.0.0.1` as above: the proxy has no authentication. To add an account, run `npm run accounts:add` on the host and copy `accounts.json` into the volume, or mount a host folder at `/data`.
@@ -225,12 +248,60 @@ The full alias table is `MODEL_ALIASES` in [`src/constants.js`](Antigravity-Clau
 | `/session-model` | POST (`/:sessionId` GET / DELETE) | Per-session model |
 | `/account-limits`, `/model-usage`, `/sessions` | GET | Quotas, usage and sessions for the dashboard |
 | `/dashboard` | GET | Web dashboard |
-| `/health` | GET | Account summary |
+| `/health` | GET | Pool summary (`status`, `accounts`, `available`, `rateLimited`, `invalid`, `timestamp`) plus `accountDetails` per configured account: `email`, `state` (`available` / `rate_limited` / `invalid`), `rateLimitResetTime` and cached `quota` (no credentials). 503 with `status: "error"` when initialisation fails |
 | `/livez` | GET | Liveness: the process is serving (stays 200 while draining) |
 | `/readyz` | GET | Readiness: 200 with at least one usable account, 503 otherwise or while draining |
-| `/metrics` | GET | Prometheus text: `proxy_http_requests_total`, `proxy_http_request_duration_seconds`, `proxy_upstream_retries_total`, `proxy_accounts` |
+| `/metrics` | GET | Prometheus text: `proxy_http_requests_total{method,route,status}`, `proxy_http_request_duration_seconds{method,route}` histogram, `proxy_upstream_retries_total{reason}`, `proxy_upstream_errors_total{status}`, `proxy_accounts{state}`, `proxy_account_quota_remaining_ratio{account,model}`, `process_uptime_seconds`, `nodejs_heap_used_bytes` |
 
 Errors use Anthropic's shape and types: `invalid_request_error` (400), `authentication_error` (401), `permission_error` (403), `not_found_error` (404), `request_too_large` (413), `rate_limit_error` (429), `api_error` (500/502/503), `timeout_error` (504) and `overloaded_error` (529), with a `retry-after` header when the reset time is known. When every account is out of quota the proxy answers 400 by default, so Claude Code does not keep retrying an empty quota; set `RATE_LIMIT_STATUS=429` to get a 429 instead.
+
+### Metrics and health
+
+`GET /metrics` serves the Prometheus text exposition format (0.0.4, `text/plain; version=0.0.4; charset=utf-8`) and needs no account data to answer:
+
+| Metric | Type | Labels | Meaning |
+|---|---|---|---|
+| `proxy_http_requests_total` | counter | `method`, `route`, `status` | Requests handled; unmatched paths share `route="unmatched"` |
+| `proxy_http_request_duration_seconds` | histogram | `method`, `route` | Latency with cumulative buckets, `_sum` and `_count` |
+| `proxy_upstream_retries_total` | counter | `reason` | Transient upstream retries (status code, `timeout`, `network`) |
+| `proxy_upstream_errors_total` | counter | `status` | Non-2xx responses from the Cloud Code upstream (including `429`) |
+| `proxy_accounts` | gauge | `state` | Accounts by `total`, `available`, `rate_limited`, `invalid` |
+| `proxy_account_quota_remaining_ratio` | gauge | `account`, `model` | Remaining quota ratio (0–1) from the last quota fetch. `account` is a short SHA-256 of the email, never the address; accounts without quota data report `model="*"` at `1` (unknown = full) |
+| `process_uptime_seconds` | gauge | — | Seconds since the proxy started |
+| `nodejs_heap_used_bytes` | gauge | — | V8 heap in use |
+
+Quota samples are refreshed whenever `/account-limits` fetches quotas and by the `quota-aware` rotation strategy. Metrics never contain account emails, API keys or tokens.
+
+`GET /health` is a JSON summary for operators and load balancers:
+
+```json
+{
+  "status": "ok",
+  "accounts": "2 total, 2 available, 0 rate-limited, 0 invalid",
+  "available": 2,
+  "rateLimited": 0,
+  "invalid": 0,
+  "accountDetails": [
+    { "email": "a@example.com", "state": "available", "rateLimitResetTime": null, "quota": null }
+  ],
+  "timestamp": "2026-12-21T00:00:00.000Z"
+}
+```
+
+`accountDetails` lists every configured account (state, cooldown end and cached quota) without credentials. If the account store cannot be loaded, `/health` answers `503` with `status: "error"` and the reason, while `/livez` and `/metrics` keep answering; `/readyz` reports `not_ready`.
+
+### Account rotation
+
+`ROTATION_STRATEGY` picks how the next account is chosen for a request:
+
+| Strategy | Selection |
+|---|---|
+| `sticky` (default) | Keeps the current account for prompt-cache continuity; switches only when it is invalid or cooling down for longer than `MAX_WAIT_BEFORE_ERROR` |
+| `round-robin` | Each request takes the next available account in pool order |
+| `least-used` | Each request takes the available account with the fewest requests served so far (ties keep pool order) |
+| `quota-aware` | Each request takes the available account with the most remaining quota for the requested model. Quotas come from `fetchAvailableModels` and are cached for `QUOTA_CACHE_TTL` ms (default 60 s); unknown quota counts as full (1), and ties prefer the least-used account |
+
+An unknown `ROTATION_STRATEGY` value stops startup with an error naming the accepted strategies. After a `429` the account is cooled down for the upstream `Retry-After` (or the reset time in the error body, else `RATE_LIMIT_COOLDOWN`) and the request is served by another account.
 
 ### Configuration
 
@@ -251,6 +322,8 @@ Every setting is an environment variable (or a line in `.env` next to `package.j
 | `UPSTREAM_RETRIES` | `2` | Retries per request for 5xx, network and timeout errors (a timeout is retried at most once) |
 | `RETRY_BASE_MS` / `RETRY_MAX_MS` | `500` / `8000` | Exponential backoff with full jitter; a longer `Retry-After` from the upstream wins |
 | `MAX_RETRIES` | `5` | Attempts across accounts when accounts are rate-limited or invalid |
+| `ROTATION_STRATEGY` | `sticky` | Account selection: `sticky`, `round-robin`, `least-used` or `quota-aware` (see [Account rotation](#account-rotation)). Unknown values stop startup with a clear error |
+| `QUOTA_CACHE_TTL` | `60000` | How long `quota-aware` reuses fetched per-account quotas (ms) |
 | `RATE_LIMIT_STATUS` | `400` | Status when every account is out of quota: `400` or `429` (both carry `retry-after`) |
 | `AUTO_WAIT_FOR_RATE_LIMIT` / `MAX_WAIT_BEFORE_ERROR` | `true` / `120000` | Wait for short rate limits instead of failing |
 | `MANAGEMENT_RATE_LIMIT` | `300` | Requests per minute per client for everything except the Messages API |
@@ -337,14 +410,24 @@ npm run test:coverage   # all offline suites under the c8 gate
 npm audit --omit=dev    # runtime dependencies
 ```
 
-`npm test` runs 418 tests (407 passing, 11 `todo` placeholders for the v2.12 roadmap) one file at a time with Node's built-in runner, verified in both Rust N-API native mode and pure-JS fallback mode (`PROXY_FORCE_JS=1`). It needs no accounts, keys or network:
+`npm test` runs 431 tests, all passing (the v2.12 roadmap `todo` placeholders are now real tests), one file at a time with Node's built-in runner, verified in both Rust N-API native mode and pure-JS fallback mode (`PROXY_FORCE_JS=1`). It needs no accounts, keys or network:
 
 | Suite | Folder | What it covers |
 |---|---|---|
-| Conformance | `test/conformance/`, fixtures in `test/fixtures/conformance/` | 41 synthetic JSON fixtures replayed against the real proxy and a scripted mock upstream: request/response mapping, SSE event order, tool_use and tool_result round-trips, system prompts, stop reasons, usage fields, thinking models, 4xx/5xx/429 mapping with `retry-after`, retries, timeouts, validation, header allow-list |
-| Integration | `test/integration/` | Secret redaction in logs, `/livez` `/readyz` `/metrics`, security headers, rate limiting, graceful shutdown with an open stream, management endpoints |
-| Unit | `test/unit/` | Backoff and retry, error mapping, redaction, validation, metrics, shutdown, account cooldown and rotation, schema cleaning, converters, sign-in URL, model-switch parsing |
-| Smoke | `tests/smoke/` | The original offline suite: server, CLI, converters, thinking utilities, account persistence |
+| Conformance | `test/conformance/`, fixtures in `test/fixtures/conformance/` and `test/fixtures/recorded/` | 41 synthetic JSON fixtures plus recorded replay fixtures replayed against the real proxy and a scripted mock upstream: request/response mapping, SSE event order, tool_use and tool_result round-trips, system prompts, stop reasons, usage fields, thinking models, 4xx/5xx/429 mapping with `retry-after`, retries, timeouts, validation, header allow-list |
+| Integration | `test/integration/` | Secret redaction in logs, `/livez` `/readyz` `/metrics`, `/health` account details, rotation strategies and cooldown, `--record`, security headers, rate limiting, graceful shutdown with an open stream, management endpoints |
+| Unit | `test/unit/` | Backoff and retry, error mapping, redaction, validation, metrics, shutdown, account cooldown and rotation strategies, quota cache, recorder redaction, schema cleaning, converters, sign-in URL, model-switch parsing |
+| Smoke | `tests/smoke/` | The original offline suite: server, CLI, converters, thinking utilities, account persistence. Also run by the `windows-latest` CI job |
+
+### Record and replay conformance fixtures
+
+`--record <dir>` (or `--record=<dir>`) captures each Anthropic request together with the upstream Cloud Code exchange (URL path, status, headers, request body and the full response body or SSE stream) as a JSON fixture:
+
+```bash
+node src/index.js --record ./recorded-fixtures
+```
+
+Secrets are redacted before anything is written: account API keys, refresh tokens and OAuth secrets become `[REDACTED]` wherever they appear, sensitive headers (`Authorization`, `x-api-key`, cookies) are masked, and token patterns in free text are scrubbed by the same redactor used for logs. Commit a reviewed fixture under `test/fixtures/recorded/` and the conformance suite replays it end to end through `POST /v1/messages` against the scripted mock upstream ([`test/helpers/replay.mjs`](Antigravity-Claude-Code-Proxy/test/helpers/replay.mjs), [`test/conformance/recorded.test.mjs`](Antigravity-Claude-Code-Proxy/test/conformance/recorded.test.mjs)). The shipped fixture `recorded-sse-basic.json` was captured from the mock upstream; capture live traffic with `--record` to widen coverage.
 
 The c8 gate requires 80% lines, statements, functions and branches over the core request path (`server.js`, `index.js`, `cloudcode-client.js`, `account-manager.js`, `format/`, `http/`, `resilience/`, `utils/`; see [`.c8rc.json`](Antigravity-Claude-Code-Proxy/.c8rc.json)). The Perplexity, OAuth, token-extractor and interactive CLI modules need live sessions and are outside the gate.
 
@@ -423,7 +506,7 @@ See [SECURITY.md](SECURITY.md) for the full policy and how to report a vulnerabi
 
 ## Release flow
 
-- **Proxy releases** use `vX.Y.Z` tags. Bump `Antigravity-Claude-Code-Proxy/package.json`, add a `## [X.Y.Z]` section to `CHANGELOG.md` and optionally `RELEASE_NOTES_vX.Y.Z.md`, merge, then push an annotated tag on the merge commit (`git tag -a v2.11.0 -m "v2.11.0" && git push origin v2.11.0`). [`release.yml`](.github/workflows/release.yml) checks the tag matches `package.json`, runs the tests, and creates (or updates) the GitHub release from the release notes file, or the CHANGELOG section if there is none, marked **Latest**.
+- **Proxy releases** use `vX.Y.Z` tags. Bump `Antigravity-Claude-Code-Proxy/package.json`, add a `## [X.Y.Z]` section to `CHANGELOG.md` and optionally `RELEASE_NOTES_vX.Y.Z.md`, merge, then push an annotated tag on the merge commit (`git tag -a v2.11.0 -m "v2.11.0" && git push origin v2.11.0`). [`release.yml`](.github/workflows/release.yml) checks the tag matches `package.json`, runs the tests, and creates (or updates) the GitHub release from the release notes file, or the CHANGELOG section if there is none, marked **Latest**. The published release triggers [`publish-image.yml`](.github/workflows/publish-image.yml), which pushes the multi-arch image to GHCR with SBOM and provenance.
 - **Extension releases** use `ext-vX.Y.Z` tags or a manual run of [`publish.yml`](.github/workflows/publish.yml). It packages the status bar extension from its own repository and publishes it to Open VSX only when `OVSX_PAT` is set, the extension repository is at the requested version, and that version is not already published. Its GitHub release is never marked Latest.
 - [`auto-release.yml`](.github/workflows/auto-release.yml) tags the extension's current version as `ext-vX.Y.Z` when `CHANGELOG.md` changes on `main`. It never creates `v*` tags, so it cannot collide with a proxy release.
 
@@ -431,10 +514,10 @@ See [SECURITY.md](SECURITY.md) for the full policy and how to report a vulnerabi
 
 ## Limitations and roadmap
 
-- Live provider access (Google Cloud Code, Perplexity) is not exercised in CI; only mocked upstreams are. The conformance fixtures are synthetic, built from the documented formats, not recorded from live traffic.
+- Live provider access (Google Cloud Code, Perplexity) is not exercised in CI; only mocked upstreams are. Most conformance fixtures are synthetic, built from the documented formats; one replay fixture is recorded from the mock upstream. `--record` can capture real upstream traffic with secrets redacted, so recorded fixtures from live sessions can be committed after review.
 - The Perplexity backend is a separate server that is not included here.
-- The Docker image is built and smoke-tested in CI but not published to a registry.
-- The Windows setup scripts and PowerShell steps are not verified in CI.
+- The Docker image is published to GHCR on release for amd64 and arm64 (SBOM + provenance). The publish workflow itself runs on the next release, so its first live publish is not exercised by pull-request CI.
+- The Windows smoke job parses and loads the PowerShell setup profile and runs the offline smoke tests on `windows-latest`; the batch helpers in `scripts/setup/` are only presence-checked, not executed.
 - The companion status bar extension source lives in [`Claude-Proxy-Extension`](https://github.com/muhib-karim/Claude-Proxy-Extension) ([Open VSX](https://open-vsx.org/extension/ai-dev-2024/claude-proxy-status), 10.5k+ downloads) and is cloned by the extension release workflows.
 
 See [CHANGELOG.md](CHANGELOG.md) for version history.
