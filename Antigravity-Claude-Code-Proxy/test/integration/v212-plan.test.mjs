@@ -286,6 +286,7 @@ describe('v2.12 plan item 1: /metrics and /health', () => {
         assert.equal(res.status, 200);
         const body = await res.json();
         assert.deepEqual(Object.keys(body).sort(), [
+            'accountDetails',
             'accounts',
             'available',
             'invalid',
@@ -311,40 +312,28 @@ describe('v2.12 plan item 1: /metrics and /health', () => {
         assert.deepEqual(await ready.json(), { status: 'ready', available: 2 });
     });
 
-    it(
-        'counts upstream errors by status (e.g. 429) in their own counter',
-        { todo: 'v2.12 plan item 1: no upstream error counter (proxy_upstream_errors_total{status}) yet' },
-        async () => {
-            upstream.enqueue({ status: 429, headers: { 'retry-after': '1' }, json: { error: { message: 'quota' } } });
-            await (await postMessages(proxy.baseUrl)).arrayBuffer();
-            assert.ok(sample(await scrape(proxy.baseUrl), 'proxy_upstream_errors_total{status="429"}') >= 1);
-        }
-    );
+    it('counts upstream errors by status (e.g. 429) in their own counter', async () => {
+        upstream.enqueue({ status: 429, headers: { 'retry-after': '1' }, json: { error: { message: 'quota' } } });
+        await (await postMessages(proxy.baseUrl)).arrayBuffer();
+        assert.ok(sample(await scrape(proxy.baseUrl), 'proxy_upstream_errors_total{status="429"}') >= 1);
+    });
 
-    it(
-        'exposes per-account quota state as a gauge',
-        { todo: 'v2.12 plan item 1: no per-account quota gauge (proxy_account_quota_remaining_ratio) yet' },
-        async () => {
-            const text = await scrape(proxy.baseUrl);
-            assert.match(text, /^# TYPE proxy_account_quota_remaining_ratio gauge$/m);
-            assert.match(text, /^proxy_account_quota_remaining_ratio\{account="[^"@]+",model="[^"]+"\} [0-9.]+$/m);
-        }
-    );
+    it('exposes per-account quota state as a gauge', async () => {
+        const text = await scrape(proxy.baseUrl);
+        assert.match(text, /^# TYPE proxy_account_quota_remaining_ratio gauge$/m);
+        assert.match(text, /^proxy_account_quota_remaining_ratio\{account="[^"@]+",model="[^"]+"\} [0-9.]+$/m);
+    });
 
-    it(
-        'GET /health lists every configured account with its state',
-        { todo: 'v2.12 plan item 1: /health has only pool counts, no per-account JSON summary' },
-        async () => {
-            const body = await (await fetch(`${proxy.baseUrl}/health`)).json();
-            assert.ok(Array.isArray(body.accountDetails), 'accountDetails array');
-            assert.equal(body.accountDetails.length, 2);
-            for (const entry of body.accountDetails) {
-                assert.ok(['available', 'rate_limited', 'invalid'].includes(entry.state));
-                assert.ok('rateLimitResetTime' in entry && 'quota' in entry);
-                assert.ok(!JSON.stringify(entry).includes('token-'), 'no credentials in /health');
-            }
+    it('GET /health lists every configured account with its state', async () => {
+        const body = await (await fetch(`${proxy.baseUrl}/health`)).json();
+        assert.ok(Array.isArray(body.accountDetails), 'accountDetails array');
+        assert.equal(body.accountDetails.length, 2);
+        for (const entry of body.accountDetails) {
+            assert.ok(['available', 'rate_limited', 'invalid'].includes(entry.state));
+            assert.ok('rateLimitResetTime' in entry && 'quota' in entry);
+            assert.ok(!JSON.stringify(entry).includes('token-'), 'no credentials in /health');
         }
-    );
+    });
 });
 
 describe('v2.12 plan item 1: /health when initialisation fails', () => {

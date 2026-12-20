@@ -266,8 +266,20 @@ export const metrics = {
         'Upstream calls retried after a transient failure (5xx, timeout, network)',
         ['reason']
     ),
+    upstreamErrors: registry.counter(
+        'proxy_upstream_errors_total',
+        'Non-2xx responses received from the Cloud Code upstream, by HTTP status',
+        ['status']
+    ),
     /** Replaced by the server with a collector reading the account pool. */
     accounts: registry.gauge('proxy_accounts', 'Accounts in the pool by state', ['state'], () => accountSamples()),
+    /** Replaced by the server with a collector reading the cached per-account quotas. */
+    accountQuota: registry.gauge(
+        'proxy_account_quota_remaining_ratio',
+        'Remaining quota ratio per account and model (1 when unknown)',
+        ['account', 'model'],
+        () => quotaSamples()
+    ),
     uptime: registry.gauge('process_uptime_seconds', 'Seconds since the proxy started', [], () => [
         { labels: {}, value: Math.round((Date.now() - startedAt) / 1000) }
     ]),
@@ -279,12 +291,23 @@ export const metrics = {
 /** @type {() => Sample[]} */
 let accountSamples = () => [];
 
+/** @type {() => Sample[]} */
+let quotaSamples = () => [];
+
 /**
  * Let the server plug in the account pool without this module importing it.
  * @param {() => Sample[]} collector
  */
 export function setAccountCollector(collector) {
     accountSamples = collector;
+}
+
+/**
+ * Let the server plug in the per-account quota gauge.
+ * @param {() => Sample[]} collector
+ */
+export function setQuotaCollector(collector) {
+    quotaSamples = collector;
 }
 
 export const metricsMiddleware = createMetricsMiddleware({
