@@ -213,3 +213,79 @@ describe('AccountManager cooldown and rotation', () => {
         assert.ok(!JSON.stringify(details).includes('k-a'), 'no API keys in /health details');
     });
 });
+
+describe('AccountManager rotation strategies', () => {
+    beforeEach(() => {
+        dir = mkdtempSync(join(tmpdir(), 'acm-strategy-'));
+    });
+    afterEach(async () => {
+        await sleep(20);
+        rmSync(dir, { recursive: true, force: true });
+    });
+
+    const withStrategy = async strategy => {
+        process.env.ROTATION_STRATEGY = strategy;
+        try {
+            return await managerWith();
+        } finally {
+            delete process.env.ROTATION_STRATEGY;
+        }
+    };
+
+    it('defaults to sticky and rejects an unknown strategy', async () => {
+        const m = await managerWith();
+        assert.equal(m.rotationStrategy, 'sticky');
+        process.env.ROTATION_STRATEGY = 'random-ish';
+        try {
+            assert.throws(() => new AccountManager(join(dir, 'accounts.json')), /ROTATION_STRATEGY.*random-ish/);
+            assert.throws(() => new AccountManager(join(dir, 'accounts.json')), /round-robin.*least-used.*quota-aware/);
+        } finally {
+            delete process.env.ROTATION_STRATEGY;
+        }
+    });
+
+    it('round-robin spreads consecutive requests and skips unavailable accounts', async () => {
+        const m = await withStrategy('round-robin');
+        const picked = [1, 2, 3, 4].map(() => email(m.pickStickyAccount().account));
+        assert.deepEqual(picked, ['a@example.test', 'b@example.test', 'c@example.test', 'a@example.test']);
+        m.markRateLimited('b@example.test', LONG);
+        assert.deepEqual(
+            [1, 2, 3].map(() => email(m.pickStickyAccount().account)),
+            ['c@example.test', 'a@example.test', 'c@example.test']
+        );
+    });
+
+    it('least-used balances requests across the pool', async () => {
+        const m = await withStrategy('least-used');
+        const picked = [1, 2, 3, 4, 5, 6].map(() => email(m.pickStickyAccount().account));
+        assert.equal(picked.filter(e => e === 'a@example.test').length, 2);
+        assert.equal(picked.filter(e => e === 'b@example.test').length, 2);
+        assert.equal(picked.filter(e => e === 'c@example.test').length, 2);
+        m.markRateLimited('a@example.test', LONG);
+        const after = [1, 2, 3, 4].map(() => email(m.pickStickyAccount().account));
+        assert.ok(!after.includes('a@example.test'));
+        assert.equal(after.filter(e => e === 'b@example.test').length, 2);
+    });
+
+    it('quota-aware picks the account with the most remaining quota for the model', async () => {
+        const m = await withStrategy('quota-aware');
+        m.setQuotas('a@example.test', { 'gemini-3-flash': { remainingFraction: 0.1, resetTime: null } });
+        m.setQuotas('b@example.test', { 'gemini-3-flash': { remainingFraction: 0.9, resetTime: null } });
+        m.setQuotas('c@example.test', { 'gemini-3-flash': { remainingFraction: 0.4, resetTime: null } });
+        const originalFetch = globalThis.fetch;
+        globalThis.fetch = async () => {
+            throw new Error('offline');
+        };
+        try {
+            // Quota refresh fails offline; the cached quotas still decide the selection
+            assert.equal(email((await m.pickAccount('gemini-3-flash')).account), 'b@example.test');
+            assert.equal(email((await m.pickAccount('gemini-3-flash')).account), 'b@example.test');
+            // An unknown model counts as full quota for every account (ties go to fewer uses)
+            assert.ok(email((await m.pickAccount('unknown-model')).account));
+            m.markRateLimited('b@example.test', LONG);
+            assert.equal(email((await m.pickAccount('gemini-3-flash')).account), 'c@example.test');
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+    });
+});

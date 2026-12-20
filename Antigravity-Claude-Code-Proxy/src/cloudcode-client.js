@@ -441,7 +441,7 @@ export async function sendMessage(anthropicRequest, accountManager) {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
         throwIfClientGone(anthropicRequest.signal);
         // Use sticky account selection for cache continuity
-        const { account: stickyAccount, waitMs } = accountManager.pickStickyAccount();
+        const { account: stickyAccount, waitMs } = await accountManager.pickAccount(model);
         let account = stickyAccount;
 
         // Handle waiting for sticky account
@@ -809,7 +809,7 @@ export async function* sendMessageStream(anthropicRequest, accountManager) {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
         throwIfClientGone(anthropicRequest.signal);
         // Use sticky account selection for cache continuity
-        const { account: stickyAccount, waitMs } = accountManager.pickStickyAccount();
+        const { account: stickyAccount, waitMs } = await accountManager.pickAccount(model);
         let account = stickyAccount;
 
         // Handle waiting for sticky account
