@@ -15,8 +15,12 @@ import {
     ANTIGRAVITY_ENDPOINT_FALLBACKS,
     ANTIGRAVITY_HEADERS,
     DEFAULT_PROJECT_ID,
-    MAX_WAIT_BEFORE_ERROR_MS
+    MAX_WAIT_BEFORE_ERROR_MS,
+    ROTATION_STRATEGIES,
+    DEFAULT_ROTATION_STRATEGY,
+    QUOTA_CACHE_TTL_MS
 } from './constants.js';
+import { getModelQuotas } from './cloudcode-client.js';
 import { refreshAccessToken } from './oauth.js';
 import { formatDuration } from './utils/helpers.js';
 import { RateLimitError } from './errors.js';
@@ -33,13 +37,33 @@ export class AccountManager {
     #settings = {};
     #initialized = false;
     #configUnreadable = false; // config exists but could not be parsed; never overwrite it
+    #strategy = DEFAULT_ROTATION_STRATEGY;
 
     // Per-account caches
     #tokenCache = new Map(); // email -> { token, extractedAt }
     #projectCache = new Map(); // email -> projectId
+    #quotaCache = new Map(); // email -> { modelId -> { remainingFraction, resetTime } }
+    #quotaFetchedAt = new Map(); // email -> timestamp of the last quota fetch
+    #usageCounts = new Map(); // email -> requests served (least-used strategy)
 
+    /**
+     * @param {string} [configPath] - Path to the account store
+     * @throws {Error} When ROTATION_STRATEGY names an unknown strategy
+     */
     constructor(configPath = ACCOUNT_CONFIG_PATH) {
         this.#configPath = configPath;
+        const requested = (process.env.ROTATION_STRATEGY ?? '').trim();
+        if (requested !== '' && !ROTATION_STRATEGIES.includes(requested)) {
+            throw new Error(
+                `Invalid ROTATION_STRATEGY "${requested}": expected one of ${ROTATION_STRATEGIES.join(', ')}`
+            );
+        }
+        this.#strategy = requested || DEFAULT_ROTATION_STRATEGY;
+    }
+
+    /** @returns {string} The configured rotation strategy */
+    get rotationStrategy() {
+        return this.#strategy;
     }
 
     /**
@@ -328,13 +352,131 @@ export class AccountManager {
     }
 
     /**
-     * Pick an account with sticky selection preference.
-     * Prefers the current account for cache continuity, only switches when:
-     * - Current account is rate-limited for > 2 minutes
-     * - Current account is invalid
+     * Record that a request is being served by an account.
+     * @param {Object} account
+     */
+    #recordSelection(account) {
+        this.#usageCounts.set(account.email, (this.#usageCounts.get(account.email) || 0) + 1);
+        account.lastUsed = Date.now();
+        this.saveToDisk().catch(err => console.error('[AccountManager] Background save failed:', err.message));
+    }
+
+    /**
+     * Round-robin: the first available account at or after the current pointer, then advance it.
+     * @returns {Object|null}
+     */
+    #pickRoundRobin() {
+        this.clearExpiredLimits();
+        const total = this.#accounts.length;
+        for (let i = 0; i < total; i++) {
+            const idx = (this.#currentIndex + i) % total;
+            const account = this.#accounts[idx];
+            if (!account.isRateLimited && !account.isInvalid) {
+                this.#currentIndex = (idx + 1) % total;
+                this.#recordSelection(account);
+                console.log(`[AccountManager] Round-robin selected: ${account.email}`);
+                return account;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Least-used: the available account with the fewest selections so far (ties keep pool order).
+     * @returns {Object|null}
+     */
+    #pickLeastUsed() {
+        this.clearExpiredLimits();
+        let best = null;
+        let bestCount = Infinity;
+        for (const account of this.getAvailableAccounts()) {
+            const count = this.#usageCounts.get(account.email) || 0;
+            if (count < bestCount) {
+                best = account;
+                bestCount = count;
+            }
+        }
+        if (!best) return null;
+        this.#currentIndex = this.#accounts.indexOf(best);
+        this.#recordSelection(best);
+        console.log(`[AccountManager] Least-used selected: ${best.email} (${bestCount} previous requests)`);
+        return best;
+    }
+
+    /**
+     * Refresh cached quotas for available accounts (at most once per QUOTA_CACHE_TTL_MS).
+     * @returns {Promise<void>}
+     */
+    async #refreshQuotas() {
+        const now = Date.now();
+        await Promise.all(
+            this.getAvailableAccounts().map(async account => {
+                if (now - (this.#quotaFetchedAt.get(account.email) || 0) < QUOTA_CACHE_TTL_MS) return;
+                try {
+                    const token = await this.getTokenForAccount(account);
+                    const quotas = await getModelQuotas(token);
+                    this.setQuotas(account.email, quotas);
+                    this.#quotaFetchedAt.set(account.email, Date.now());
+                } catch (error) {
+                    console.log(`[AccountManager] Could not refresh quotas for ${account.email}: ${error.message}`);
+                }
+            })
+        );
+    }
+
+    /**
+     * Quota-aware: the available account with the most remaining quota for the requested model.
+     * Unknown quota counts as 1 (full); ties prefer the account used fewer times.
+     * @param {string} model - Requested model id
+     * @returns {Object|null}
+     */
+    #pickByQuota(model) {
+        this.clearExpiredLimits();
+        let best = null;
+        let bestScore = -Infinity;
+        let bestCount = Infinity;
+        for (const account of this.getAvailableAccounts()) {
+            const info = this.#quotaCache.get(account.email)?.[model];
+            const score = typeof info?.remainingFraction === 'number' ? info.remainingFraction : 1;
+            const count = this.#usageCounts.get(account.email) || 0;
+            if (score > bestScore || (score === bestScore && count < bestCount)) {
+                best = account;
+                bestScore = score;
+                bestCount = count;
+            }
+        }
+        if (!best) return null;
+        this.#currentIndex = this.#accounts.indexOf(best);
+        this.#recordSelection(best);
+        console.log(`[AccountManager] Quota-aware selected: ${best.email} (remaining ratio ${bestScore})`);
+        return best;
+    }
+
+    /**
+     * Pick an account for a request according to ROTATION_STRATEGY.
+     * For quota-aware this refreshes the cached quotas first.
+     * @param {string} [model] - Requested model id (used by quota-aware)
+     * @returns {Promise<{account: Object|null, waitMs: number}>}
+     */
+    async pickAccount(model = '') {
+        this.clearExpiredLimits();
+        if (this.#strategy === 'quota-aware') {
+            await this.#refreshQuotas();
+            return { account: this.#pickByQuota(model), waitMs: 0 };
+        }
+        return this.pickStickyAccount();
+    }
+
+    /**
+     * Pick an account with the configured strategy.
+     * With the default `sticky` strategy it prefers the current account for cache continuity,
+     * only switching when the current account is rate-limited for longer than the wait threshold
+     * or invalid. `round-robin` and `least-used` pick per request without waiting.
      * @returns {{account: Object|null, waitMs: number}} Account to use and optional wait time
      */
     pickStickyAccount() {
+        if (this.#strategy === 'round-robin') return { account: this.#pickRoundRobin(), waitMs: 0 };
+        if (this.#strategy === 'least-used') return { account: this.#pickLeastUsed(), waitMs: 0 };
         // First try to get the current sticky account
         const stickyAccount = this.getCurrentStickyAccount();
         if (stickyAccount) {
@@ -727,6 +869,24 @@ export class AccountManager {
                 lastUsed: a.lastUsed
             }))
         };
+    }
+
+    /**
+     * Store the last known quota table for an account (from /account-limits or rotation).
+     * @param {string} email - Account email
+     * @param {Object<string, {remainingFraction: number|null, resetTime: string|null}>} quotas - Per-model quotas
+     */
+    setQuotas(email, quotas) {
+        this.#quotaCache.set(email, { ...(quotas || {}) });
+    }
+
+    /**
+     * Last known quotas for an account.
+     * @param {string} email - Account email
+     * @returns {Object<string, {remainingFraction: number|null, resetTime: string|null}>|null}
+     */
+    getQuotas(email) {
+        return this.#quotaCache.get(email) ?? null;
     }
 
     /**

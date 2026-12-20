@@ -194,6 +194,15 @@ export const RATE_LIMIT_PROGRESS_INTERVAL_MS = getEnvInt('RATE_LIMIT_PROGRESS_IN
 export const MAX_RATE_LIMIT_WAIT_MS = getEnvInt('MAX_RATE_LIMIT_WAIT', 0); // 0 = wait forever
 
 // Retry and account limits
+/**
+ * Account rotation strategies. `sticky` (default) keeps the current account for prompt-cache
+ * continuity; the others pick per request.
+ */
+export const ROTATION_STRATEGIES = ['round-robin', 'least-used', 'quota-aware', 'sticky'];
+export const DEFAULT_ROTATION_STRATEGY = 'sticky';
+// How long fetched per-account quotas are reused by the quota-aware strategy
+export const QUOTA_CACHE_TTL_MS = getEnvInt('QUOTA_CACHE_TTL', 60 * 1000);
+
 export const MAX_RETRIES = getEnvInt('MAX_RETRIES', 5); // Max retry attempts across accounts
 export const MAX_ACCOUNTS = getEnvInt('MAX_ACCOUNTS', 10); // Maximum number of accounts allowed
 
