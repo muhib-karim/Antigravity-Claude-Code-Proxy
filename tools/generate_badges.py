@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """Generate self-hosted replacements for the shields.io badges used in a README."""
 from __future__ import annotations
-import argparse, json, os, re, sys, urllib.error, urllib.request
+import argparse
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
-from urllib.parse import unquote, urlparse, parse_qs
+from urllib.parse import parse_qs, unquote, urlparse
 
 API = "https://api.github.com"
 CHAR_W = 6.6
