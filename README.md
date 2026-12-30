@@ -28,7 +28,7 @@
   <a href="Antigravity-Claude-Code-Proxy/Dockerfile"><img src="docs/badge-docker.svg" alt="Docker image (non-root)"></a>
   <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/pkgs/container/antigravity-claude-code-proxy"><img src="docs/badge-ghcr-io.svg" alt="GHCR image (amd64 + arm64)"></a>
   <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/actions/workflows/ci.yml"><img src="docs/badge-windows.svg" alt="Windows verified in CI"></a>
-  <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/releases"><img src="docs/badge-total-downloads.svg" alt="Total Downloads"></a>
+  <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/releases"><img src="https://badge-service.ai-dev-2024.workers.dev/muhib-karim/Antigravity-Claude-Code-Proxy.svg" alt="Total Downloads"></a>
   <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/stargazers"><img src="docs/badge-stars.svg" alt="GitHub Stars"></a>
   <a href="https://github.com/muhib-karim/Antigravity-Claude-Code-Proxy/network/members"><img src="docs/badge-forks.svg" alt="GitHub Forks"></a>
   <a href="https://buymeacoffee.com/muhib.karim"><img src="docs/badge-buy-me-a-coffee.svg" alt="Buy Me a Coffee"></a>
